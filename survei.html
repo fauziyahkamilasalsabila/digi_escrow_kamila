@@ -1,0 +1,313 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengelolaan Survei - Digi Escrow</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<script src="app.js"></script>
+<script>
+    const currentUser = requireLogin("admin");
+</script>
+
+<div class="app-layout">
+
+    <!-- HEADER -->
+    <header class="topbar">
+        <div class="topbar-brand">Digi Escrow | Admin</div>
+        <div class="topbar-user">
+            <span id="userName">Admin</span>
+            <button class="btn btn-secondary" onclick="logout()">Keluar</button>
+        </div>
+    </header>
+
+    <main class="page-container">
+
+        <!-- JUDUL HALAMAN -->
+        <section class="page-heading">
+            <h2>Pengelolaan Survei</h2>
+            <p>Tentukan petugas dan jadwal survei untuk pengajuan proyek Client.</p>
+        </section>
+
+        <!-- DAFTAR PENGAJUAN -->
+        <section class="card">
+            <h3>Pengajuan yang Menunggu Survei</h3>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Client</th>
+                            <th>Jenis Proyek</th>
+                            <th>Lokasi</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="surveyTable">
+                        <tr>
+                            <td colspan="6">Memuat data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- FORM PENJADWALAN -->
+        <section class="card" id="surveyFormSection" style="display: none;">
+
+            <h3>Atur Jadwal Survei</h3>
+            <div id="consultationInfo"></div>
+
+            <form id="surveyForm">
+
+                <div class="form-group">
+                    <label>Petugas Survei</label>
+                    <select id="surveyor" required>
+                        <option value="">Pilih petugas survei</option>
+                    </select>
+                    <small>Admin dapat menunjuk Mandor atau pekerja sebagai petugas survei.</small>
+                </div>
+
+                <div class="form-group">
+                    <label>Tanggal Survei</label>
+                    <input type="date" id="surveyDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Catatan untuk Petugas</label>
+                    <textarea id="surveyNote" rows="3"
+                        placeholder="Contoh: Periksa kondisi bangunan dan ukur luas lahan."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Simpan Jadwal Survei
+                </button>
+
+                <button type="button" class="btn btn-secondary" onclick="tutupForm()">
+                    Batal
+                </button>
+
+                <p id="surveyMessage"></p>
+            </form>
+        </section>
+
+        <!-- RIWAYAT PENJADWALAN -->
+        <section class="card">
+            <h3>Jadwal Survei</h3>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nomor Pengajuan</th>
+                            <th>Client</th>
+                            <th>Petugas</th>
+                            <th>Tanggal Survei</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduledSurveyTable">
+                        <tr>
+                            <td colspan="5">Belum ada jadwal survei.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <a href="admin.html" class="btn btn-secondary">Kembali ke Dashboard Admin</a>
+
+    </main>
+</div>
+
+<script>
+    // MENAMPILKAN NAMA ADMIN
+    if (currentUser) {
+        document.getElementById("userName").textContent = currentUser.name;
+    }
+
+    let selectedConsultationId = null;
+
+    // MEMUAT DATA SURVEI
+    function loadSurveyData() {
+        const data = getData();
+
+        const consultations = data.consultations || [];
+        const surveys = data.surveys || [];
+
+        // MENAMPILKAN PENGAJUAN YANG BELUM DIJADWALKAN
+        const pending = consultations.filter(item =>
+            item.status === "Menunggu Survei"
+        );
+
+        const table = document.getElementById("surveyTable");
+
+        if (pending.length === 0) {
+            table.innerHTML = `
+                <tr>
+                    <td colspan="6">Tidak ada pengajuan yang menunggu survei.</td>
+                </tr>
+            `;
+        } else {
+            table.innerHTML = pending.map((item, index) => `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${item.clientName}</td>
+                    <td>${item.type}</td>
+                    <td>${item.location}</td>
+                    <td>${item.status}</td>
+                    <td>
+                        <button class="btn btn-primary"
+                            onclick="pilihPengajuan('${item.id}')">
+                            Atur Survei
+                        </button>
+                    </td>
+                </tr>
+            `).join("");
+        }
+
+        // MENAMPILKAN JADWAL SURVEI YANG SUDAH DIBUAT
+        const scheduledTable = document.getElementById("scheduledSurveyTable");
+
+        if (surveys.length === 0) {
+            scheduledTable.innerHTML = `
+                <tr>
+                    <td colspan="5">Belum ada jadwal survei.</td>
+                </tr>
+            `;
+        } else {
+            scheduledTable.innerHTML = surveys.map(item => `
+                <tr>
+                    <td>${item.consultationId}</td>
+                    <td>${item.clientName}</td>
+                    <td>${item.assignedWorkerName}</td>
+                    <td>${item.surveyDate}</td>
+                    <td>${item.status}</td>
+                </tr>
+            `).join("");
+        }
+    }
+
+    // MEMBUKA FORM PENJADWALAN
+    function pilihPengajuan(id) {
+        const data = getData();
+
+        const consultation = data.consultations.find(item =>
+            item.id === id
+        );
+
+        if (!consultation) return;
+
+        selectedConsultationId = id;
+
+        document.getElementById("surveyFormSection").style.display = "block";
+
+        document.getElementById("consultationInfo").innerHTML = `
+            <p><strong>Client:</strong> ${consultation.clientName}</p>
+            <p><strong>Jenis Proyek:</strong> ${consultation.type}</p>
+            <p><strong>Lokasi:</strong> ${consultation.location}</p>
+            <p><strong>Kebutuhan:</strong> ${consultation.needs}</p>
+        `;
+
+        // MENGAMBIL DATA MANDOR DAN PEKERJA
+        const workers = data.users.filter(user =>
+            user.role === "worker"
+        );
+
+        const select = document.getElementById("surveyor");
+
+        select.innerHTML = `
+            <option value="">Pilih petugas survei</option>
+            ${workers.map(worker => `
+                <option value="${worker.id}">
+                    ${worker.name} ${worker.isMandor ? "(Mandor)" : "(Pekerja)"}
+                </option>
+            `).join("")}
+        `;
+
+        document.getElementById("surveyDate").value = "";
+        document.getElementById("surveyNote").value = "";
+        document.getElementById("surveyMessage").textContent = "";
+
+        document.getElementById("surveyFormSection").scrollIntoView({
+            behavior: "smooth"
+        });
+    }
+
+    // MENYIMPAN JADWAL SURVEI
+    document.getElementById("surveyForm").addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const data = getData();
+
+        if (!selectedConsultationId) return;
+
+        const consultation = data.consultations.find(item =>
+            item.id === selectedConsultationId
+        );
+
+        const selectedWorkerId = document.getElementById("surveyor").value;
+
+        const worker = data.users.find(user =>
+            user.id === selectedWorkerId
+        );
+
+        if (!consultation || !worker) {
+            alert("Data pengajuan atau petugas tidak ditemukan.");
+            return;
+        }
+
+        if (!data.surveys) {
+            data.surveys = [];
+        }
+
+        // MEMBUAT DATA JADWAL SURVEI
+        const survey = {
+            id: createId("SRV"),
+            consultationId: consultation.id,
+            clientId: consultation.clientId,
+            clientName: consultation.clientName,
+            assignedWorkerId: worker.id,
+            assignedWorkerName: worker.name,
+            surveyDate: document.getElementById("surveyDate").value,
+            note: document.getElementById("surveyNote").value,
+            status: "Menunggu Survei",
+            result: null,
+            createdAt: new Date().toISOString()
+        };
+
+        data.surveys.push(survey);
+
+        // MENGUBAH STATUS PENGAJUAN
+        consultation.status = "Survei Dijadwalkan";
+
+        saveData(data);
+
+        document.getElementById("surveyMessage").textContent =
+            "Jadwal survei berhasil disimpan.";
+
+        selectedConsultationId = null;
+
+        document.getElementById("surveyFormSection").style.display = "none";
+
+        loadSurveyData();
+    });
+
+    // MENUTUP FORM
+    function tutupForm() {
+        document.getElementById("surveyFormSection").style.display = "none";
+        selectedConsultationId = null;
+    }
+
+    // MENJALANKAN HALAMAN
+    loadSurveyData();
+</script>
+
+</body>
+</html>

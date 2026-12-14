@@ -1,0 +1,1147 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Tukang - Digi Escrow</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<script src="app.js"></script>
+<script>
+    const currentUser = requireLogin("worker");
+</script>
+
+<div class="app-layout">
+
+    <!-- HEADER -->
+    <header class="topbar">
+        <div class="topbar-brand">Digi Escrow | Mitra</div>
+        <div class="topbar-user">
+            <span id="userName">Petugas</span>
+            <button class="btn btn-secondary" onclick="logout()">Keluar</button>
+        </div>
+    </header>
+
+    <main class="page-container">
+
+        <!-- INFORMASI PETUGAS -->
+        <section class="page-heading">
+            <h2>Dashboard Mitra</h2>
+            <p>Kelola tugas survei dan aktivitas proyek yang diberikan Admin.</p>
+            <p id="workerRole"></p>
+        </section>
+
+        <!-- RINGKASAN -->
+        <section class="card-grid">
+            <div class="stat-card">
+                <p>Tugas Survei</p>
+                <h3 id="totalSurvey">0</h3>
+            </div>
+
+            <div class="stat-card">
+                <p>Survei Selesai</p>
+                <h3 id="completedSurvey">0</h3>
+            </div>
+        </section>
+
+        <!-- SALDO DAN PENDAPATAN -->
+        <section class="card-grid">
+            <div class="stat-card">
+            <p>Total Saldo Diterima</p>
+            <h3 id="workerBalance">Rp 0</h3>
+            </div>
+
+            <div class="stat-card">
+            <p>Jumlah Pencairan</p>
+            <h3 id="workerDisbursementCount">0</h3>
+            </div>
+        </section>
+
+        <!-- RIWAYAT PENCAIRAN -->
+        <section class="card">
+            <h3>Riwayat Pencairan Dana</h3>
+            <p>Daftar upah milestone yang sudah dicairkan Admin kepada kamu.</p>
+
+            <div id="workerDisbursementHistory">
+             Memuat riwayat pencairan...
+            </div>
+        </section>
+
+        <!-- PENGAJUAN PENARIKAN DANA -->
+        <section class="card">
+            <h3>Tarik Dana</h3>
+            <p>Ajukan penarikan saldo ke rekening bank kamu.</p>
+
+            <form id="withdrawalForm" onsubmit="ajukanPenarikan(event)">
+            <div class="form-group">
+            <label>Nama Bank</label>
+            <input type="text" id="withdrawalBank"
+                placeholder="Contoh: BCA" required>
+            </div>
+
+            <div class="form-group">
+                <label>Nama Pemilik Rekening</label>
+                <input type="text" id="withdrawalAccountName"
+                placeholder="Nama pemilik rekening" required>
+            </div>
+
+            <div class="form-group">
+                <label>Nomor Rekening</label>
+                <input type="text" id="withdrawalAccountNumber"
+                    placeholder="Masukkan nomor rekening dummy" required>
+            </div>
+
+            <div class="form-group">
+                <label>Nominal Penarikan</label>
+                <input type="number" id="withdrawalAmount"
+                    min="1" step="1" placeholder="Contoh: 50000" required>
+            </div>
+
+        <button type="submit" class="btn btn-primary">
+            Ajukan Penarikan
+        </button>
+        </form>
+        </section>
+
+        <!-- RIWAYAT PENGAJUAN PENARIKAN -->
+        <section class="card">
+            <h3>Riwayat Penarikan</h3>
+            <div id="workerWithdrawalHistory">
+                Memuat riwayat penarikan...
+            </div>
+        </section>
+
+        <!-- PENAWARAN PENUGASAN PROYEK -->
+        <section class="card">
+            <h3>Penawaran Penugasan Proyek</h3>
+            <p>Daftar proyek yang ditawarkan Admin kepada kamu.</p>
+
+        <div id="workerAssignmentList">
+        Memuat penugasan...
+        </div>
+        </section>
+
+
+<!-- PROYEK AKTIF DAN MILESTONE -->
+<section class="card">
+    <h3>Proyek Saya</h3>
+    <p>Daftar proyek yang sudah kamu terima beserta tahapan pekerjaannya.</p>
+
+    <div id="workerProjectList">
+        Memuat proyek...
+    </div>
+</section>
+
+<!-- FORM LAPORAN PROGRES -->
+<section class="card" id="progressFormSection" style="display: none;">
+    <h3>Kirim Laporan Progres</h3>
+
+    <div id="progressInfo"></div>
+
+    <form id="progressForm">
+        <div class="form-group">
+            <label>Persentase Progres Pekerjaan</label>
+            <input
+                type="number"
+                id="progressPercentage"
+                min="1"
+                max="100"
+                required
+                placeholder="Contoh: 50"
+            >
+        </div>
+
+        <div class="form-group">
+            <label>Keterangan Pekerjaan</label>
+            <textarea
+                id="progressNote"
+                rows="5"
+                required
+                placeholder="Jelaskan pekerjaan yang sudah diselesaikan..."
+            ></textarea>
+        </div>
+
+        <div class="form-group">
+            <label>Foto Bukti Pekerjaan</label>
+            <input
+                type="file"
+                id="progressPhoto"
+                accept="image/*"
+            >
+            <small>
+                Untuk tahap prototype ini, sistem mencatat nama file foto.
+            </small>
+        </div>
+
+            <button type="submit" class="btn btn-primary">
+            Kirim Laporan
+            </button>
+
+            <button
+                type="button"
+                class="btn btn-secondary"
+                onclick="tutupFormProgres()"
+            >
+                Batal
+            </button>
+        </form>
+</section>
+
+
+
+        <!-- DAFTAR TUGAS SURVEI -->
+        <section class="card">
+            <h3>Tugas Survei Saya</h3>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Client</th>
+                            <th>Lokasi</th>
+                            <th>Tanggal</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="workerSurveyTable">
+                        <tr>
+                            <td colspan="6">Belum ada tugas survei.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- FORM HASIL SURVEI -->
+        <section class="card" id="surveyResultSection" style="display: none;">
+
+            <h3>Formulir Hasil Survei</h3>
+            <div id="surveyInfo"></div>
+
+            <form id="surveyResultForm">
+
+                <div class="form-group">
+                    <label>Luas Bangunan (m²)</label>
+                    <input type="number" id="resultBuildingArea"
+                        min="0" placeholder="Masukkan hasil pengukuran">
+                </div>
+
+                <div class="form-group">
+                    <label>Luas Lahan (m²)</label>
+                    <input type="number" id="resultLandArea"
+                        min="0" placeholder="Masukkan hasil pengukuran">
+                </div>
+
+                <div class="form-group">
+                    <label>Kondisi Lokasi</label>
+                    <select id="locationCondition" required>
+                        <option value="">Pilih kondisi lokasi</option>
+                        <option value="Baik">Baik</option>
+                        <option value="Perlu Perbaikan">Perlu Perbaikan</option>
+                        <option value="Perlu Penanganan Khusus">Perlu Penanganan Khusus</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Catatan Hasil Survei</label>
+                    <textarea id="surveyResultNote" rows="5"
+                        placeholder="Jelaskan kondisi bangunan, kebutuhan pekerjaan, dan hasil pemeriksaan..."
+                        required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Foto Hasil Survei (Opsional)</label>
+                    <input type="file" id="surveyPhoto" accept="image/*">
+                    <small>Untuk tahap ini, sistem mencatat nama file foto saja.</small>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Kirim Hasil Survei
+                </button>
+
+                <button type="button" class="btn btn-secondary" onclick="tutupFormSurvei()">
+                    Batal
+                </button>
+
+                <p id="resultMessage"></p>
+
+            </form>
+        </section>
+
+    </main>
+</div>
+
+<script>
+    // MENAMPILKAN IDENTITAS PETUGAS
+    if (currentUser) {
+        document.getElementById("userName").textContent = currentUser.name;
+
+        document.getElementById("workerRole").textContent =
+            currentUser.isMandor
+                ? "Jabatan: Mandor"
+                : "Jabatan: Pekerja";
+    }
+
+    let selectedSurveyId = null;
+
+    // MEMUAT TUGAS SURVEI MILIK PETUGAS
+    function loadWorkerSurveys() {
+        const data = getData();
+        const surveys = data.surveys || [];
+
+        const mySurveys = surveys.filter(item =>
+            item.assignedWorkerId === currentUser.id
+        );
+
+        document.getElementById("totalSurvey").textContent =
+            mySurveys.length;
+
+        document.getElementById("completedSurvey").textContent =
+            mySurveys.filter(item => item.status === "Selesai").length;
+
+        const table = document.getElementById("workerSurveyTable");
+
+        if (mySurveys.length === 0) {
+            table.innerHTML = `
+                <tr>
+                    <td colspan="6">Belum ada tugas survei untuk akun ini.</td>
+                </tr>
+            `;
+            return;
+        }
+
+        table.innerHTML = mySurveys.map((item, index) => `
+            <tr>
+                <td>${index + 1}</td>
+                <td>${item.clientName}</td>
+                <td>${item.location || "Belum tersedia"}</td>
+                <td>${item.surveyDate}</td>
+                <td>${item.status}</td>
+                <td>
+                    ${item.status === "Selesai"
+                        ? "Sudah dikirim"
+                        : `<button class="btn btn-primary"
+                            onclick="bukaFormSurvei('${item.id}')">
+                            Isi Hasil
+                           </button>`
+                    }
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    // MEMBUKA FORM HASIL SURVEI
+    function bukaFormSurvei(id) {
+        const data = getData();
+
+        const survey = data.surveys.find(item =>
+            item.id === id &&
+            item.assignedWorkerId === currentUser.id
+        );
+
+        if (!survey || survey.status === "Selesai") return;
+
+        selectedSurveyId = id;
+
+        document.getElementById("surveyResultSection").style.display = "block";
+
+        document.getElementById("surveyInfo").innerHTML = `
+            <p><strong>Client:</strong> ${survey.clientName}</p>
+            <p><strong>Lokasi:</strong> ${survey.location || "Belum tersedia"}</p>
+            <p><strong>Tanggal Survei:</strong> ${survey.surveyDate}</p>
+            <p><strong>Catatan Admin:</strong> ${survey.note || "Tidak ada catatan"}</p>
+        `;
+
+        document.getElementById("resultBuildingArea").value = "";
+        document.getElementById("resultLandArea").value = "";
+        document.getElementById("locationCondition").value = "";
+        document.getElementById("surveyResultNote").value = "";
+        document.getElementById("resultMessage").textContent = "";
+
+        document.getElementById("surveyResultSection").scrollIntoView({
+            behavior: "smooth"
+        });
+    }
+
+    // MENYIMPAN HASIL SURVEI
+    document.getElementById("surveyResultForm").addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const data = getData();
+
+        const survey = data.surveys.find(item =>
+            item.id === selectedSurveyId &&
+            item.assignedWorkerId === currentUser.id
+        );
+
+        if (!survey) {
+            alert("Data survei tidak ditemukan.");
+            return;
+        }
+
+        // MENYIMPAN HASIL PENGUKURAN
+        survey.result = {
+            buildingArea: document.getElementById("resultBuildingArea").value
+                ? Number(document.getElementById("resultBuildingArea").value) : null,
+
+            landArea: document.getElementById("resultLandArea").value
+                ? Number(document.getElementById("resultLandArea").value) : null,
+
+            condition: document.getElementById("locationCondition").value,
+
+            note: document.getElementById("surveyResultNote").value,
+
+            photoName: document.getElementById("surveyPhoto").files[0]?.name || "",
+
+            submittedBy: currentUser.id,
+            submittedAt: new Date().toISOString()
+        };
+
+        // MENGUBAH STATUS SURVEI DAN KONSULTASI
+        survey.status = "Selesai";
+
+        const consultation = data.consultations.find(item =>
+            item.id === survey.consultationId
+        );
+
+        if (consultation) {
+            consultation.status = "Survei Selesai";
+        }
+
+        saveData(data);
+
+        document.getElementById("resultMessage").textContent =
+            "Hasil survei berhasil dikirim.";
+
+        selectedSurveyId = null;
+
+        document.getElementById("surveyResultSection").style.display = "none";
+
+        loadWorkerSurveys();
+    });
+
+    // MENUTUP FORM
+    function tutupFormSurvei() {
+        document.getElementById("surveyResultSection").style.display = "none";
+        selectedSurveyId = null;
+    }
+
+    
+// MEMUAT PENAWARAN PENUGASAN PROYEK
+function loadWorkerAssignments() {
+    const data = getData();
+
+    const teams = data.teams || [];
+    const members = data.teamMembers || [];
+    const rabs = data.rabs || [];
+
+    const container = document.getElementById("workerAssignmentList");
+
+    // Mengambil penugasan milik akun yang sedang login
+    const myAssignments = members.filter(function(member) {
+        return member.userId === currentUser.id;
+    });
+
+    if (myAssignments.length === 0) {
+        container.innerHTML = `
+            <p>Belum ada penawaran penugasan proyek.</p>
+        `;
+        return;
+    }
+
+    container.innerHTML = myAssignments.map(function(member) {
+        const team = teams.find(function(item) {
+            return item.id === member.teamId;
+        });
+
+        if (!team) return "";
+
+        const rab = rabs.find(function(item) {
+            return item.id === team.rabId;
+        });
+
+        let action = "";
+
+        if (member.status === "Menunggu Konfirmasi") {
+            action = `
+                <button class="btn btn-primary"
+                    onclick="terimaPenugasan('${member.id}')">
+                    Terima
+                </button>
+
+                <button class="btn btn-secondary"
+                    onclick="tolakPenugasan('${member.id}')">
+                    Tolak
+                </button>
+            `;
+        } else if (member.status === "Diterima") {
+            action = `<p class="assignment-status accepted">
+                Kamu sudah menerima penugasan ini.
+            </p>`;
+        } else if (member.status === "Ditolak") {
+            action = `<p class="assignment-status rejected">
+                Kamu menolak penugasan ini.
+            </p>`;
+        }
+
+        return `
+            <div class="assignment-card">
+                <h4>Proyek ${team.id}</h4>
+
+                <p><strong>Posisi:</strong> ${member.memberRole}</p>
+
+                <p><strong>Client:</strong> ${team.clientName}</p>
+
+                <p><strong>Anggaran RAB:</strong>
+                    ${rab ? formatRupiah(rab.total) : "-"}
+                </p>
+
+                <p><strong>Status Penugasan:</strong>
+                    ${member.status}
+                </p>
+
+                ${action}
+            </div>
+        `;
+    }).join("");
+}
+
+
+// MENERIMA PENUGASAN
+function terimaPenugasan(memberId) {
+    const data = getData();
+
+    const member = data.teamMembers.find(function(item) {
+        return item.id === memberId &&
+            item.userId === currentUser.id;
+    });
+
+    if (!member || member.status !== "Menunggu Konfirmasi") {
+        return;
+    }
+
+    const yakin = confirm("Apakah kamu bersedia menerima penugasan ini?");
+
+    if (!yakin) return;
+
+    member.status = "Diterima";
+
+    perbaruiStatusTim(data, member.teamId);
+
+    saveData(data);
+
+    alert("Penugasan berhasil diterima.");
+
+    loadWorkerAssignments();
+}
+
+
+// MENOLAK PENUGASAN
+function tolakPenugasan(memberId) {
+    const data = getData();
+
+    const member = data.teamMembers.find(function(item) {
+        return item.id === memberId &&
+            item.userId === currentUser.id;
+    });
+
+    if (!member || member.status !== "Menunggu Konfirmasi") {
+        return;
+    }
+
+    const yakin = confirm("Apakah kamu yakin menolak penugasan ini?");
+
+    if (!yakin) return;
+
+    member.status = "Ditolak";
+
+    perbaruiStatusTim(data, member.teamId);
+
+    saveData(data);
+
+    alert("Penugasan ditolak. Admin perlu mencari pengganti.");
+
+    loadWorkerAssignments();
+}
+
+
+// MEMPERBARUI STATUS TIM
+function perbaruiStatusTim(data, teamId) {
+    const team = data.teams.find(function(item) {
+        return item.id === teamId;
+    });
+
+    if (!team) return;
+
+    const members = data.teamMembers.filter(function(member) {
+        return member.teamId === teamId;
+    });
+
+    const adaPenolakan = members.some(function(member) {
+        return member.status === "Ditolak";
+    });
+
+    const semuaDiterima = members.length > 0 &&
+        members.every(function(member) {
+            return member.status === "Diterima";
+        });
+
+    if (adaPenolakan) {
+        team.status = "Perlu Pengganti";
+    } else if (semuaDiterima) {
+        team.status = "Tim Lengkap";
+    } else {
+        team.status = "Menunggu Konfirmasi Anggota";
+    }
+}
+
+// MEMUAT SALDO DAN RIWAYAT PENCAIRAN
+function loadWorkerWallet() {
+    const data = getData();
+
+    const disbursements = data.milestoneDisbursements || [];
+    const withdrawals = data.withdrawals || [];
+    const milestones = data.milestones || [];
+    const projects = data.projects || [];
+
+    // Menghitung seluruh dana milestone milik akun ini
+    let totalDisbursed = 0;
+    const myDisbursements = [];
+
+    disbursements.forEach(item => {
+        const myShare = (item.disbursedTo || []).find(share =>
+            share.userId === currentUser.id
+        );
+
+        if (myShare) {
+            totalDisbursed += Number(myShare.amount || 0);
+
+            myDisbursements.push({
+                amount: Number(myShare.amount || 0),
+                milestoneId: item.milestoneId,
+                projectId: item.projectId,
+                disbursedAt: item.disbursedAt
+            });
+        }
+    });
+
+    // Mengambil pengajuan penarikan akun ini
+    const myWithdrawals = withdrawals.filter(item =>
+        item.userId === currentUser.id
+    );
+
+    // Penarikan yang disetujui atau masih menunggu
+    // akan mengurangi saldo yang tersedia
+    const reservedAmount = myWithdrawals
+        .filter(item =>
+            item.status === "Menunggu Persetujuan" ||
+            item.status === "Disetujui"
+        )
+        .reduce((total, item) =>
+            total + Number(item.amount || 0), 0
+        );
+
+    const availableBalance = totalDisbursed - reservedAmount;
+
+    document.getElementById("workerBalance").textContent =
+        formatRupiah(availableBalance);
+
+    document.getElementById("workerDisbursementCount").textContent =
+        myDisbursements.length;
+
+    // Riwayat pencairan milestone
+    const historyContainer = document.getElementById(
+        "workerDisbursementHistory"
+    );
+
+    if (myDisbursements.length === 0) {
+        historyContainer.innerHTML =
+            "<p>Belum ada pencairan dana.</p>";
+    } else {
+        historyContainer.innerHTML = myDisbursements.map(item => {
+            const milestone = milestones.find(m =>
+                m.id === item.milestoneId
+            );
+
+            const project = projects.find(p =>
+                p.id === item.projectId
+            );
+
+            return `
+                <div class="team-card">
+                    <h4>${milestone ? milestone.name : "Milestone"}</h4>
+                    <p><strong>Proyek:</strong>
+                        ${project ? project.id : "-"}</p>
+                    <p><strong>Dana Diterima:</strong>
+                        ${formatRupiah(item.amount)}</p>
+                    <p><strong>Tanggal:</strong>
+                        ${item.disbursedAt
+                            ? new Date(item.disbursedAt).toLocaleDateString("id-ID")
+                            : "-"}</p>
+                    <p><strong>Status:</strong> Berhasil Dicairkan</p>
+                </div>
+            `;
+        }).join("");
+    }
+
+    // Riwayat pengajuan penarikan
+    const withdrawalContainer = document.getElementById(
+        "workerWithdrawalHistory"
+    );
+
+    if (myWithdrawals.length === 0) {
+        withdrawalContainer.innerHTML =
+            "<p>Belum ada pengajuan penarikan.</p>";
+    } else {
+        withdrawalContainer.innerHTML = myWithdrawals
+            .slice()
+            .reverse()
+            .map(item => `
+                <div class="team-card">
+                    <h4>${formatRupiah(item.amount)}</h4>
+                    <p><strong>Bank:</strong> ${item.bankName}</p>
+                    <p><strong>Rekening:</strong> ${item.accountNumber}</p>
+                    <p><strong>Tanggal:</strong>
+                        ${new Date(item.requestedAt).toLocaleDateString("id-ID")}</p>
+                    <p><strong>Status:</strong> ${item.status}</p>
+                    ${item.adminNote
+                        ? `<p><strong>Catatan Admin:</strong> ${item.adminNote}</p>`
+                        : ""}
+                </div>
+            `).join("");
+    }
+}
+
+
+// MENGAJUKAN PENARIKAN DANA
+function ajukanPenarikan(event) {
+    event.preventDefault();
+
+    const data = getData();
+
+    data.withdrawals = data.withdrawals || [];
+
+    const bankName = document.getElementById(
+        "withdrawalBank"
+    ).value.trim();
+
+    const accountName = document.getElementById(
+        "withdrawalAccountName"
+    ).value.trim();
+
+    const accountNumber = document.getElementById(
+        "withdrawalAccountNumber"
+    ).value.trim();
+
+    const amount = Number(document.getElementById(
+        "withdrawalAmount"
+    ).value);
+
+    if (!bankName || !accountName || !accountNumber) {
+        alert("Lengkapi seluruh informasi rekening.");
+        return;
+    }
+
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+        alert("Nominal penarikan tidak valid.");
+        return;
+    }
+
+    // Menghitung saldo yang sudah dicairkan ke akun ini
+    let totalDisbursed = 0;
+
+    (data.milestoneDisbursements || []).forEach(item => {
+        const share = (item.disbursedTo || []).find(member =>
+            member.userId === currentUser.id
+        );
+
+        if (share) {
+            totalDisbursed += Number(share.amount || 0);
+        }
+    });
+
+    // Mengurangi pengajuan yang masih menunggu dan yang disetujui
+    const usedBalance = data.withdrawals
+        .filter(item =>
+            item.userId === currentUser.id &&
+            (
+                item.status === "Menunggu Persetujuan" ||
+                item.status === "Disetujui"
+            )
+        )
+        .reduce((total, item) =>
+            total + Number(item.amount || 0), 0
+        );
+
+    const availableBalance = totalDisbursed - usedBalance;
+
+    if (amount > availableBalance) {
+        alert(
+            "Saldo tidak mencukupi. Saldo tersedia: " +
+            formatRupiah(availableBalance)
+        );
+        return;
+    }
+
+    if (!confirm(
+        "Ajukan penarikan sebesar " + formatRupiah(amount) + "?"
+    )) {
+        return;
+    }
+
+    data.withdrawals.push({
+        id: createId("WD"),
+        userId: currentUser.id,
+        userName: currentUser.name,
+        bankName: bankName,
+        accountName: accountName,
+        accountNumber: accountNumber,
+        amount: amount,
+        status: "Menunggu Persetujuan",
+        requestedAt: new Date().toISOString(),
+        adminNote: ""
+    });
+
+    saveData(data);
+
+    document.getElementById("withdrawalForm").reset();
+
+    alert("Pengajuan penarikan berhasil dikirim ke Admin.");
+
+    loadWorkerWallet();
+}
+
+// MENAMPILKAN PROYEK YANG SUDAH DITERIMA
+function loadWorkerProjects() {
+    const data = getData();
+
+    const teams = data.teams || [];
+    const members = data.teamMembers || [];
+    const projects = data.projects || [];
+    const milestones = data.milestones || [];
+    const commissions = data.commissions || [];
+    const reports = data.progressReports || [];
+
+    const container = document.getElementById("workerProjectList");
+
+    const myMemberships = members.filter(member =>
+        member.userId === currentUser.id &&
+        member.status === "Diterima"
+    );
+
+    const myProjects = myMemberships.map(member => {
+        const team = teams.find(item => item.id === member.teamId);
+
+        if (!team) return null;
+
+        const project = projects.find(item =>
+            item.teamId === team.id ||
+            (!item.teamId && item.rabId === team.rabId)
+        );
+
+        if (!project) return null;
+
+        return { member, team, project };
+    }).filter(Boolean);
+
+    if (myProjects.length === 0) {
+        container.innerHTML = `
+            <p>Belum ada proyek aktif untuk akun ini.</p>
+        `;
+        return;
+    }
+
+    container.innerHTML = myProjects.map(item => {
+        const { member, team, project } = item;
+
+        const myCommission = commissions.find(commission =>
+            commission.teamId === team.id &&
+            commission.userId === currentUser.id
+        );
+
+        const projectMilestones = milestones.filter(milestone =>
+            milestone.projectId === project.id
+        );
+
+        return `
+            <div class="assignment-card">
+                <h4>Proyek ${project.id}</h4>
+
+                <p><strong>Client:</strong> ${team.clientName || "-"}</p>
+
+                <p><strong>Posisi:</strong> ${member.memberRole}</p>
+
+                <p><strong>Status Tim:</strong> ${team.status}</p>
+
+                <p><strong>Alokasi Upah Kamu:</strong>
+                    ${myCommission
+                        ? formatRupiah(myCommission.amount)
+                        : "Belum tersedia"}
+                </p>
+
+                <hr>
+
+                <h4>Daftar Milestone</h4>
+
+                ${projectMilestones.length === 0
+                    ? "<p>Milestone belum dibuat Admin.</p>"
+                    : projectMilestones.map(milestone => {
+                        const myShare = myCommission
+                            ? Math.round(
+                                Number(myCommission.amount) *
+                                Number(milestone.percentage) / 100
+                            )
+                            : 0;
+
+                        const myReport = reports
+                            .filter(report =>
+                                report.projectId === project.id &&
+                                report.milestoneId === milestone.id &&
+                                report.workerId === currentUser.id
+                            )
+                            .sort((a, b) =>
+                                new Date(b.submittedAt) -
+                                new Date(a.submittedAt)
+                            )[0];
+
+                        const reportStatus = myReport
+                            ? myReport.status
+                            : "Belum Mengirim Laporan";
+
+                        const canReport = currentUser.isMandor &&
+                            (!myReport || myReport.status === "Ditolak");
+
+                        return `
+                            <div class="card">
+                                <h4>${milestone.name}</h4>
+
+                                <p>Persentase: ${milestone.percentage}%</p>
+
+                                <p>Bagian upah kamu:
+                                    ${formatRupiah(myShare)}
+                                </p>
+
+                                <p>Status milestone:
+                                    ${milestone.status}
+                                </p>
+
+                                <p>Status laporan kamu:
+                                    ${reportStatus}
+                                </p>
+
+                                ${canReport
+                                    ? `<button
+                                        class="btn btn-primary"
+                                        onclick="bukaFormProgres('${project.id}', '${milestone.id}')">
+                                        Kirim Laporan Progres
+                                       </button>`
+                                    : `<p>Laporan sudah dikirim. Menunggu proses pemeriksaan.</p>`
+                                }
+                            </div>
+                        `;
+                    }).join("")
+                }
+            </div>
+        `;
+    }).join("");
+}
+
+
+// MENYIMPAN PILIHAN MILESTONE
+let selectedProjectId = null;
+let selectedMilestoneId = null;
+
+
+// MEMBUKA FORM LAPORAN PROGRES
+function bukaFormProgres(projectId, milestoneId) {
+    if (!currentUser.isMandor) {
+    alert("Hanya Mandor yang dapat mengirim laporan progres.");
+    return;
+    }
+
+    const data = getData();
+
+    const membership = (data.teamMembers || []).find(member =>
+        member.userId === currentUser.id &&
+        member.status === "Diterima" &&
+        (data.teams || []).some(team =>
+            team.id === member.teamId &&
+            (data.projects || []).some(project =>
+                project.id === projectId &&
+                (
+                    project.teamId === team.id ||
+                    (!project.teamId && project.rabId === team.rabId)
+                )
+            )
+        )
+    );
+
+    const milestone = (data.milestones || []).find(item =>
+        item.id === milestoneId &&
+        item.projectId === projectId
+    );
+
+    if (!membership || !milestone) {
+        alert("Penugasan atau milestone tidak ditemukan.");
+        return;
+    }
+
+    selectedProjectId = projectId;
+    selectedMilestoneId = milestoneId;
+
+    document.getElementById("progressInfo").innerHTML = `
+        <p><strong>Proyek:</strong> ${projectId}</p>
+        <p><strong>Milestone:</strong> ${milestone.name}</p>
+        <p><strong>Target:</strong> ${milestone.percentage}%</p>
+    `;
+
+    document.getElementById("progressPercentage").value = "";
+    document.getElementById("progressNote").value = "";
+    document.getElementById("progressPhoto").value = "";
+
+    document.getElementById("progressFormSection").style.display = "block";
+
+    document.getElementById("progressFormSection").scrollIntoView({
+        behavior: "smooth"
+    });
+}
+
+
+// MENYIMPAN LAPORAN PROGRES
+document.getElementById("progressForm").addEventListener("submit", function(event) {
+    event.preventDefault();
+
+    if (!currentUser.isMandor) {
+        alert("Hanya Mandor yang dapat mengirim laporan progres.");
+        return;
+    }
+
+    const data = getData();
+
+    const membership = (data.teamMembers || []).find(member =>
+        member.userId === currentUser.id &&
+        member.status === "Diterima" &&
+        (data.teams || []).some(team =>
+            team.id === member.teamId &&
+            (data.projects || []).some(project =>
+                project.id === selectedProjectId &&
+                (
+                    project.teamId === team.id ||
+                    (!project.teamId && project.rabId === team.rabId)
+                )
+            )
+        )
+    );
+
+    const milestone = (data.milestones || []).find(item =>
+        item.id === selectedMilestoneId &&
+        item.projectId === selectedProjectId
+    );
+
+    if (!membership || !milestone) {
+        alert("Data penugasan atau milestone tidak ditemukan.");
+        return;
+    }
+
+    const percentage = Number(
+        document.getElementById("progressPercentage").value
+    );
+
+    const note = document.getElementById("progressNote").value.trim();
+
+    if (!Number.isFinite(percentage) ||
+        percentage < 1 || percentage > 100 || !note) {
+        alert("Isi persentase dan keterangan progres dengan benar.");
+        return;
+    }
+
+    const photoInput = document.getElementById("progressPhoto");
+    const photo = photoInput.files[0];
+
+    if (!photo) {
+        alert("Silakan pilih foto progres terlebih dahulu.");
+        return;
+    }
+
+    if (!photo.type.startsWith("image/")) {
+        alert("File harus berupa gambar.");
+        return;
+    }
+
+    // Batasi ukuran foto maksimal 1 MB
+    if (photo.size > 1024 * 1024) {
+        alert("Ukuran foto maksimal 1 MB. Silakan pilih foto yang lebih kecil.");
+        return;
+    }
+
+    data.progressReports = data.progressReports || [];
+
+    const existingReport = data.progressReports.find(report =>
+        report.projectId === selectedProjectId &&
+        report.milestoneId === selectedMilestoneId &&
+        report.workerId === currentUser.id &&
+        report.status !== "Ditolak"
+    );
+
+    if (existingReport) {
+        alert("Laporan untuk milestone ini sudah dikirim.");
+        return;
+    }
+
+    // Membaca file foto menjadi data gambar
+    const reader = new FileReader();
+
+    reader.onload = function() {
+
+        data.progressReports.push({
+            id: createId("PRG"),
+            projectId: selectedProjectId,
+            milestoneId: selectedMilestoneId,
+            teamId: membership.teamId,
+            workerId: currentUser.id,
+            workerName: currentUser.name,
+            percentage: percentage,
+            note: note,
+            photoName: photo.name,
+            photoData: reader.result,
+            status: "Menunggu Persetujuan Admin",
+            submittedAt: new Date().toISOString()
+        });
+
+        saveData(data);
+
+        alert("Laporan progres dan foto berhasil dikirim. Menunggu pemeriksaan Admin.");
+
+        tutupFormProgres();
+        loadWorkerProjects();
+    };
+
+    reader.onerror = function() {
+        alert("Foto gagal dibaca. Silakan coba lagi.");
+    };
+
+    reader.readAsDataURL(photo);
+});
+
+// MENUTUP FORM PROGRES
+function tutupFormProgres() {
+    document.getElementById("progressFormSection").style.display = "none";
+
+    selectedProjectId = null;
+    selectedMilestoneId = null;
+}
+
+    // MEMUAT DATA SAAT HALAMAN DIBUKA
+    loadWorkerAssignments();
+    loadWorkerSurveys();
+    loadWorkerProjects();
+    loadWorkerWallet();
+</script>
+
+</body>
+</html>

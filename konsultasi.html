@@ -1,0 +1,165 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ajukan Konsultasi - Digi Escrow</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<script src="app.js"></script>
+<script>
+    const currentUser = requireLogin("client");
+</script>
+
+<div class="app-layout">
+
+    <!-- HEADER -->
+    <header class="topbar">
+        <div class="topbar-brand">Digi Escrow</div>
+        <div class="topbar-user">
+            <span id="userName">Client</span>
+            <button class="btn btn-secondary" onclick="logout()">Keluar</button>
+        </div>
+    </header>
+
+    <main class="page-container">
+
+        <section class="page-heading">
+            <h2>Ajukan Konsultasi Proyek</h2>
+            <p>Isi informasi proyek sesuai yang kamu ketahui. Jika belum mengetahui ukuran bangunan, tim kami dapat membantu melalui survei.</p>
+        </section>
+
+        <section class="card">
+            <form id="consultationForm">
+
+                <!-- JENIS PROYEK -->
+                <div class="form-group">
+                    <label>Jenis Proyek</label>
+                    <select id="projectType" required>
+                        <option value="">Pilih jenis proyek</option>
+                        <option value="Renovasi">Renovasi</option>
+                        <option value="Pembangunan Baru">Pembangunan Baru</option>
+                    </select>
+                </div>
+
+                <!-- LOKASI -->
+                <div class="form-group">
+                    <label>Lokasi Proyek</label>
+                    <input type="text" id="location"
+                        placeholder="Masukkan alamat atau lokasi proyek" required>
+                </div>
+
+                <!-- LUAS BANGUNAN -->
+                <div class="form-group">
+                    <label>Luas Bangunan (m²)</label>
+                    <input type="number" id="buildingArea"
+                        placeholder="Contoh: 90" min="1">
+                    <small>Kosongkan jika belum mengetahui luas bangunan.</small>
+                </div>
+
+                <!-- LUAS LAHAN -->
+                <div class="form-group">
+                    <label>Luas Lahan (m²)</label>
+                    <input type="number" id="landArea"
+                        placeholder="Contoh: 120" min="1">
+                    <small>Kosongkan jika belum mengetahui luas lahan.</small>
+                </div>
+
+                <!-- KEBUTUHAN -->
+                <div class="form-group">
+                    <label>Kebutuhan Proyek</label>
+                    <textarea id="needs" rows="3"
+                        placeholder="Contoh: ingin menambah kamar tidur, memperbaiki dapur, atau membangun rumah baru."
+                        required></textarea>
+                </div>
+
+                <!-- DESKRIPSI -->
+                <div class="form-group">
+                    <label>Deskripsi Proyek</label>
+                    <textarea id="description" rows="5"
+                        placeholder="Ceritakan gambaran proyek yang kamu inginkan..."
+                        required></textarea>
+                </div>
+
+                <!-- BANTUAN SURVEI -->
+                <div class="form-group">
+                    <label>Apakah membutuhkan bantuan survei lokasi?</label>
+                    <select id="needSurvey" required>
+                        <option value="">Pilih jawaban</option>
+                        <option value="Ya">Ya, saya membutuhkan bantuan survei</option>
+                        <option value="Tidak">Tidak</option>
+                    </select>
+                </div>
+
+                <!-- FOTO -->
+                <div class="form-group">
+                    <label>Foto Lokasi (Opsional)</label>
+                    <input type="file" id="projectPhoto" accept="image/*">
+                    <small>Foto dapat membantu Admin memahami kondisi awal proyek.</small>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Kirim Pengajuan
+                </button>
+
+                <a href="client.html" class="btn btn-secondary">
+                    Kembali
+                </a>
+
+                <p id="formMessage"></p>
+
+            </form>
+        </section>
+
+    </main>
+</div>
+
+<script>
+    // MENAMPILKAN NAMA CLIENT
+    if (currentUser) {
+        document.getElementById("userName").textContent = currentUser.name;
+    }
+
+    // MENYIMPAN PENGAJUAN KONSULTASI
+    document.getElementById("consultationForm").addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const data = getData();
+
+        if (!data.consultations) {
+            data.consultations = [];
+        }
+
+        const consultation = {
+            id: createId("CON"),
+            clientId: currentUser.id,
+            clientName: currentUser.name,
+            type: document.getElementById("projectType").value,
+            location: document.getElementById("location").value,
+            buildingArea: document.getElementById("buildingArea").value
+                ? Number(document.getElementById("buildingArea").value) : null,
+            landArea: document.getElementById("landArea").value
+                ? Number(document.getElementById("landArea").value) : null,
+            needs: document.getElementById("needs").value,
+            description: document.getElementById("description").value,
+            needSurvey: document.getElementById("needSurvey").value,
+            photoName: document.getElementById("projectPhoto").files[0]?.name || "",
+            status: "Menunggu Pemeriksaan Admin",
+            createdAt: new Date().toISOString()
+        };
+
+        data.consultations.push(consultation);
+        saveData(data);
+
+        document.getElementById("formMessage").textContent =
+            "Pengajuan konsultasi berhasil dikirim!";
+
+        document.getElementById("consultationForm").reset();
+    });
+</script>
+
+</body>
+</html>

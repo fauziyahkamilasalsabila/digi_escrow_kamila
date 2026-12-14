@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Client - Digi Escrow</title>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- BAGIAN PEMERIKSAAN LOGIN -->
+    <script src="app.js"></script>
+    <script>
+        const currentUser = requireLogin("client");
+    </script>
+
+    <div class="app-layout">
+
+        <!-- BAGIAN NAVIGASI ATAS -->
+        <header class="topbar">
+            <div class="topbar-brand">
+                Digi Escrow
+            </div>
+
+            <div class="topbar-user">
+                <span id="userName">Client</span>
+
+                <button class="btn btn-secondary" onclick="logout()">
+                    Keluar
+                </button>
+            </div>
+        </header>
+
+        <!-- BAGIAN KONTEN UTAMA -->
+        <main class="page-container">
+
+            <!-- BAGIAN SAPAAN CLIENT -->
+            <section class="page-heading">
+                <h2>Selamat datang, <span id="clientName">Client</span></h2>
+                <p>Kelola kebutuhan pembangunan dan renovasi melalui Digi Escrow.</p>
+            </section>
+
+            <!-- BAGIAN RINGKASAN PROYEK -->
+            <section class="card-grid">
+
+                <div class="stat-card">
+                    <p>Total Proyek</p>
+                    <h3>0</h3>
+                </div>
+
+                <div class="stat-card">
+                    <p>Proyek Berjalan</p>
+                    <h3>0</h3>
+                </div>
+
+                <div class="stat-card">
+                    <p>Menunggu Persetujuan</p>
+                    <h3>0</h3>
+                </div>
+
+            </section>
+
+            <!-- BAGIAN MENU KONSULTASI -->
+            <section class="card">
+                <h3>Mulai Proyek Baru</h3>
+
+                <p>
+                    Ingin melakukan renovasi atau membangun rumah?
+                    Mulai dengan mengirimkan kebutuhan proyekmu.
+                </p>
+
+                <br>
+
+                <button class="btn btn-primary" onclick="bukaKonsultasi()">
+                    Ajukan Konsultasi
+                </button>
+            </section>
+
+          
+    <!-- BAGIAN RAB CLIENT -->
+    <section class="card">
+        <h3>RAB Proyek Saya</h3>
+        <p>Lihat rincian anggaran dan berikan persetujuan.</p>
+
+        <div id="daftarRAB">
+            Memuat data RAB...
+        </div>
+    </section>
+
+    <!-- BAGIAN PROYEK CLIENT -->
+    <section class="card">
+        <h3>Proyek Saya</h3>
+
+        <div id="daftarProyekClient">
+            Memuat data proyek...
+        </div>
+    </section>
+
+
+<!-- PEMERIKSAAN PROGRES PEKERJAAN -->
+    <section class="card">
+        <h3>Pemeriksaan Progres Pekerjaan</h3>
+        <p>
+            Periksa laporan dan foto progres yang telah disetujui Admin.
+        </p>
+
+        <div id="pemeriksaanProgresClient">
+            Memuat laporan progres...
+        </div>
+    </section>
+
+    </main>
+    </div>
+
+    <!-- BAGIAN AKSI MENU -->
+    <script>
+        // MENAMPILKAN NAMA CLIENT
+        if (currentUser) {
+            document.getElementById("userName").textContent = currentUser.name;
+            document.getElementById("clientName").textContent = currentUser.name;
+        }
+
+        // MEMBUKA HALAMAN KONSULTASI
+        function bukaKonsultasi() {
+            window.location.href = "konsultasi.html";
+        }
+    </script>
+
+    <script>
+    // MEMUAT RAB DAN STATUS PEMBAYARAN CLIENT //
+    document.addEventListener("DOMContentLoaded", function () {
+    muatRABClient();
+    muatProyekClient();
+    muatPemeriksaanProgresClient();
+    });
+
+    function muatRABClient() {
+    const user = getCurrentUser();
+    const data = getData();
+
+    const daftarRAB = document.getElementById("daftarRAB");
+
+    const rabSaya = (data.rabs || []).filter(function(rab) {
+        return rab.clientId === user.id;
+    });
+
+    if (rabSaya.length === 0) {
+        daftarRAB.innerHTML = "<p>Belum ada RAB untuk konsultasi kamu.</p>";
+        return;
+    }
+
+    daftarRAB.innerHTML = rabSaya.map(function(rab) {
+        const team = (data.teams || []).find(function(item) {
+            return item.rabId === rab.id;
+        });
+
+        const project = (data.projects || []).find(function(item) {
+            return item.rabId === rab.id;
+        });
+
+        const teamMembers = team
+            ? (data.teamMembers || []).filter(function(member) {
+                return member.teamId === team.id;
+            })
+            : [];
+
+        const commissions = team
+            ? (data.commissions || []).filter(function(item) {
+                return item.teamId === team.id;
+            })
+            : [];
+
+        const rincian = (rab.items || []).map(function(item) {
+            return `
+                <tr>
+                    <td>${item.name}</td>
+                    <td>${item.volume} ${item.unit}</td>
+                    <td>${formatRupiah(item.unitPrice)}</td>
+                    <td>${formatRupiah(item.subtotal)}</td>
+                </tr>
+            `;
+        }).join("");
+
+        let informasi = "";
+        let tombol = "";
+
+        if (rab.status === "Menunggu Persetujuan Client") {
+            tombol = `
+                <button class="btn btn-primary"
+                    onclick="setujuiRAB('${rab.id}')">
+                    Setujui RAB
+                </button>
+
+                <button class="btn btn-secondary"
+                    onclick="mintaRevisiRAB('${rab.id}')">
+                    Minta Revisi
+                </button>
+            `;
+        } else if (rab.status === "Disetujui Client") {
+
+            if (!team || team.status !== "Tim Lengkap") {
+                informasi = `
+                    <p>RAB sudah disetujui. Menunggu tim proyek lengkap.</p>
+                `;
+            } else if (
+                team.commissionStatus !== "Disimpan" ||
+                commissions.length !== teamMembers.length
+            ) {
+                informasi = `
+                    <p>Tim sudah lengkap. Menunggu Admin menyelesaikan pembagian komisi.</p>
+                `;
+            } else if (project) {
+                informasi = `
+                    <p><strong>Status Pembayaran:</strong> Berhasil</p>
+                    <p><strong>Status Proyek:</strong> ${project.status}</p>
+                    <p><strong>Status Dana:</strong> ${project.escrowStatus}</p>
+                `;
+            } else {
+                informasi = `
+                    <p>Tim dan pembagian komisi sudah siap.</p>
+                    <button class="btn btn-primary"
+                        onclick="bayarProyek('${rab.id}')">
+                        Bayar Proyek
+                    </button>
+                `;
+            }
+        } else {
+            informasi = `<p>Status RAB: ${rab.status}</p>`;
+        }
+
+        return `
+            <div class="rab-card">
+                <h3>${rab.id}</h3>
+                <p>Status RAB: ${rab.status}</p>
+
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Pekerjaan</th>
+                            <th>Volume</th>
+                            <th>Harga Satuan</th>
+                            <th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rincian}</tbody>
+                </table>
+
+                <h3>Total: ${formatRupiah(rab.total)}</h3>
+
+                ${tombol}
+                ${informasi}
+            </div>
+            <hr>
+        `;
+    }).join("");
+}
+
+
+// MENYETUJUI RAB
+function setujuiRAB(id) {
+    const data = getData();
+
+    const rab = data.rabs.find(function(item) {
+        return item.id === id;
+    });
+
+    if (!rab) return;
+
+    if (!confirm("Apakah kamu yakin menyetujui RAB ini?")) return;
+
+    rab.status = "Disetujui Client";
+
+    saveData(data);
+
+    alert("RAB berhasil disetujui.");
+
+    muatRABClient();
+}
+
+
+// MEMINTA REVISI RAB //
+function mintaRevisiRAB(id) {
+    const catatan = prompt(
+        "Tuliskan alasan atau bagian RAB yang ingin direvisi:"
+    );
+
+    if (!catatan || !catatan.trim()) return;
+
+    const data = getData();
+
+    const rab = data.rabs.find(function(item) {
+        return item.id === id;
+    });
+
+    if (!rab) return;
+
+    rab.status = "Perlu Revisi";
+    rab.revisionNote = catatan.trim();
+
+    saveData(data);
+
+    alert("Permintaan revisi berhasil dikirim.");
+
+    muatRABClient();
+}
+
+
+// SIMULASI PEMBAYARAN PROYEK //
+function bayarProyek(rabId) {
+    const data = getData();
+
+    if (!data.projects) data.projects = [];
+    if (!data.transactions) data.transactions = [];
+
+    const user = getCurrentUser();
+
+    const rab = data.rabs.find(function(item) {
+        return item.id === rabId && item.clientId === user.id;
+    });
+
+    if (!rab || rab.status !== "Disetujui Client") {
+        alert("RAB belum disetujui.");
+        return;
+    }
+
+    const team = data.teams.find(function(item) {
+        return item.rabId === rabId;
+    });
+
+    if (!team || team.status !== "Tim Lengkap") {
+        alert("Tim proyek belum lengkap.");
+        return;
+    }
+
+    const anggota = data.teamMembers.filter(function(member) {
+        return member.teamId === team.id;
+    });
+
+    const commissions = data.commissions.filter(function(item) {
+        return item.teamId === team.id;
+    });
+
+    if (
+        team.commissionStatus !== "Disimpan" ||
+        commissions.length !== anggota.length
+    ) {
+        alert("Pembagian komisi belum selesai.");
+        return;
+    }
+
+    const proyekSudahAda = data.projects.some(function(project) {
+        return project.rabId === rabId;
+    });
+
+    if (proyekSudahAda) {
+        alert("Pembayaran untuk proyek ini sudah tercatat.");
+        return;
+    }
+
+    const konfirmasi = confirm(
+        "Konfirmasi pembayaran simulasi sebesar " +
+        formatRupiah(rab.total) +
+        " ke sistem Escrow?"
+    );
+
+    if (!konfirmasi) return;
+
+    const projectId = createId("PRJ");
+
+    const newProject = {
+        id: projectId,
+        rabId: rab.id,
+        teamId: team.id,
+        consultationId: rab.consultationId,
+        clientId: user.id,
+        clientName: user.name,
+        totalAmount: rab.total,
+        laborBudget: team.laborBudget,
+        status: "Berjalan",
+        escrowStatus: "Terkunci",
+        createdAt: new Date().toISOString()
+    };
+
+    data.projects.push(newProject);
+
+    data.transactions.push({
+        id: createId("TRX"),
+        projectId: projectId,
+        rabId: rab.id,
+        clientId: user.id,
+        clientName: user.name,
+        type: "Pembayaran Escrow",
+        amount: rab.total,
+        status: "Berhasil",
+        escrowStatus: "Terkunci",
+        description: "Pembayaran proyek " + projectId,
+        createdAt: new Date().toISOString()
+    });
+
+    const consultation = data.consultations.find(function(item) {
+        return item.id === rab.consultationId;
+    });
+
+    if (consultation) {
+        consultation.status = "Proyek Berjalan";
+    }
+
+    saveData(data);
+
+    alert(
+        "Pembayaran simulasi berhasil dicatat.\n" +
+        "Dana sekarang berstatus Terkunci di Escrow."
+    );
+
+    muatRABClient();
+    muatProyekClient();
+}
+
+
+// MENAMPILKAN PROYEK CLIENT
+function muatProyekClient() {
+    const user = getCurrentUser();
+    const data = getData();
+
+    const container = document.getElementById("daftarProyekClient");
+
+    if (!container) return;
+
+    const proyekSaya = (data.projects || []).filter(function(project) {
+        return project.clientId === user.id;
+    });
+
+    if (proyekSaya.length === 0) {
+        container.innerHTML = "<p>Belum ada proyek yang berjalan.</p>";
+        return;
+    }
+
+    container.innerHTML = proyekSaya.map(function(project) {
+        return `
+            <div class="rab-card">
+                <h3>${project.id}</h3>
+                <p>Total Proyek: ${formatRupiah(project.totalAmount)}</p>
+                <p>Status Proyek: ${project.status}</p>
+                <p>Status Dana Escrow: ${project.escrowStatus}</p>
+            </div>
+        `;
+    }).join("");
+    
+}
+
+
+// MENAMPILKAN LAPORAN PROGRES UNTUK CLIENT
+function muatPemeriksaanProgresClient() {
+    const user = getCurrentUser();
+    const data = getData();
+
+    const container = document.getElementById("pemeriksaanProgresClient");
+
+    const proyekSaya = (data.projects || []).filter(project =>
+        project.clientId === user.id
+    );
+
+    const projectIds = proyekSaya.map(project => project.id);
+
+    const laporanSaya = (data.progressReports || []).filter(report =>
+        projectIds.includes(report.projectId) &&
+        report.status === "Menunggu Persetujuan Client"
+    );
+
+    if (laporanSaya.length === 0) {
+        container.innerHTML = "<p>Belum ada laporan progres yang menunggu persetujuan kamu.</p>";
+        return;
+    }
+
+    container.innerHTML = laporanSaya.map(report => {
+        const project = proyekSaya.find(item =>
+            item.id === report.projectId
+        );
+
+        return `
+            <div class="rab-card">
+                <h3>Laporan Progres ${report.id}</h3>
+
+                <p><strong>Proyek:</strong> ${project ? project.id : "-"}</p>
+                <p><strong>Mandor:</strong> ${report.workerName}</p>
+                <p><strong>Milestone:</strong> ${report.milestoneId}</p>
+                <p><strong>Progres:</strong> ${report.percentage}%</p>
+
+                <p><strong>Keterangan:</strong></p>
+                <p>${report.note}</p>
+
+                <p><strong>Foto Progres:</strong></p>
+
+                ${
+                    report.photoData
+                    ? `<img src="${report.photoData}"
+                        alt="Foto progres pekerjaan"
+                        style="width:50%; max-width:150px; height:auto; border-radius:10px; margin:10px 0;">`
+                    : "<p>Foto tidak tersedia.</p>"
+                }
+
+                <p><strong>Tanggal:</strong>
+                    ${new Date(report.submittedAt).toLocaleString("id-ID")}
+                </p>
+
+                <p><strong>Status:</strong> ${report.status}</p>
+
+                <button class="btn btn-primary"
+                    onclick="setujuiProgresClient('${report.id}')">
+                    Setujui Progres
+                </button>
+
+                <button class="btn btn-secondary"
+                    onclick="tolakProgresClient('${report.id}')">
+                    Tolak Progres
+                </button>
+            </div>
+        `;
+    }).join("");
+}
+
+
+// CLIENT MENYETUJUI PROGRES
+function setujuiProgresClient(reportId) {
+    const data = getData();
+    const user = getCurrentUser();
+
+    const report = (data.progressReports || []).find(item =>
+        item.id === reportId
+    );
+
+    if (!report || report.status !== "Menunggu Persetujuan Client") {
+        alert("Laporan tidak ditemukan atau sudah diperiksa.");
+        return;
+    }
+
+    const project = (data.projects || []).find(item =>
+        item.id === report.projectId &&
+        item.clientId === user.id
+    );
+
+    if (!project) {
+        alert("Kamu tidak memiliki akses ke laporan ini.");
+        return;
+    }
+
+    if (!confirm("Apakah kamu yakin menyetujui progres pekerjaan ini?")) {
+        return;
+    }
+
+    report.status = "Disetujui Client";
+
+    report.clientReview = {
+        clientId: user.id,
+        decision: "Disetujui",
+        note: "",
+        reviewedAt: new Date().toISOString()
+    };
+
+    saveData(data);
+
+    alert("Progres berhasil disetujui Client.");
+
+    muatPemeriksaanProgresClient();
+}
+
+
+// CLIENT MENOLAK PROGRES
+function tolakProgresClient(reportId) {
+    const data = getData();
+    const user = getCurrentUser();
+
+    const report = (data.progressReports || []).find(item =>
+        item.id === reportId
+    );
+
+    if (!report || report.status !== "Menunggu Persetujuan Client") {
+        alert("Laporan tidak ditemukan atau sudah diperiksa.");
+        return;
+    }
+
+    const project = (data.projects || []).find(item =>
+        item.id === report.projectId &&
+        item.clientId === user.id
+    );
+
+    if (!project) {
+        alert("Kamu tidak memiliki akses ke laporan ini.");
+        return;
+    }
+
+    const alasan = prompt("Tuliskan alasan penolakan progres:");
+
+    if (alasan === null) return;
+
+    if (!alasan.trim()) {
+        alert("Alasan penolakan harus diisi.");
+        return;
+    }
+
+    report.status = "Ditolak";
+
+    report.clientReview = {
+        clientId: user.id,
+        decision: "Ditolak",
+        note: alasan.trim(),
+        reviewedAt: new Date().toISOString()
+    };
+
+    saveData(data);
+
+    alert("Laporan ditolak. Mandor dapat memperbaiki dan mengirim ulang.");
+
+    muatPemeriksaanProgresClient();
+}
+
+</script>
+
+</body>
+</html>

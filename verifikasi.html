@@ -1,0 +1,445 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembuatan RAB - Digi Escrow</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<script src="app.js"></script>
+<script>
+    const currentUser = requireLogin("admin");
+</script>
+
+<div class="app-layout">
+
+    <!-- HEADER -->
+    <header class="topbar">
+        <div class="topbar-brand">Digi Escrow | Admin</div>
+        <div class="topbar-user">
+            <span id="userName">Admin</span>
+            <button class="btn btn-secondary" onclick="logout()">Keluar</button>
+        </div>
+    </header>
+
+    <main class="page-container">
+
+        <!-- JUDUL -->
+        <section class="page-heading">
+            <h2>Pembuatan Rencana Anggaran Biaya</h2>
+            <p>Buat rincian anggaran berdasarkan hasil survei proyek.</p>
+        </section>
+
+        <!-- DAFTAR SURVEI SELESAI -->
+        <section class="card">
+            <h3>Proyek Siap Dibuatkan RAB</h3>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Client</th>
+                            <th>Lokasi</th>
+                            <th>Petugas Survei</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rabProjectTable">
+                        <tr>
+                            <td colspan="6">Memuat data...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- FORM RAB -->
+        <section class="card" id="rabFormSection" style="display:none;">
+
+            <h3>Formulir Rencana Anggaran Biaya</h3>
+
+            <div id="projectInfo"></div>
+
+            <form id="rabForm">
+
+                <h3>Rincian Pekerjaan</h3>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama Pekerjaan</th>
+                                <th>Volume</th>
+                                <th>Satuan</th>
+                                <th>Harga Satuan</th>
+                                <th>Subtotal</th>
+                                <th>Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rabItems"></tbody>
+                    </table>
+                </div>
+
+                <button type="button" class="btn btn-secondary"
+                    onclick="tambahItem()">
+                    + Tambah Pekerjaan
+                </button>
+
+                <div style="margin-top:25px; text-align:right;">
+                    <p>Total RAB</p>
+                    <h2 id="rabTotal">Rp0</h2>
+                </div>
+
+                <div class="form-group">
+                    <label>Catatan Admin</label>
+                    <textarea id="rabNote" rows="3"
+                        placeholder="Tambahkan catatan untuk Client..."></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Simpan dan Kirim RAB
+                </button>
+
+                <button type="button" class="btn btn-secondary"
+                    onclick="tutupFormRAB()">
+                    Batal
+                </button>
+
+                <p id="rabMessage"></p>
+
+            </form>
+        </section>
+
+        <!-- RIWAYAT RAB -->
+        <section class="card">
+            <h3>RAB yang Sudah Dibuat</h3>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nomor RAB</th>
+                            <th>Client</th>
+                            <th>Total Anggaran</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="rabHistoryTable">
+                        <tr>
+                            <td colspan="4">Belum ada RAB.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <a href="admin.html" class="btn btn-secondary">
+            Kembali ke Dashboard Admin
+        </a>
+
+    </main>
+</div>
+
+<script>
+    // MENAMPILKAN NAMA ADMIN
+    document.getElementById("userName").textContent = currentUser.name;
+
+    let selectedSurveyId = null;
+
+    // FORMAT RUPIAH
+    function rupiah(nilai) {
+        return formatRupiah(nilai);
+    }
+
+    // MEMUAT DAFTAR SURVEI SELESAI
+    function loadRABData() {
+        const data = getData();
+
+        const surveys = data.surveys || [];
+        const consultations = data.consultations || [];
+        const rabs = data.rabs || [];
+
+        const readySurveys = surveys.filter(survey => {
+            const alreadyHasRAB = rabs.some(rab =>
+                rab.consultationId === survey.consultationId
+            );
+
+            return survey.status === "Selesai" && !alreadyHasRAB;
+        });
+
+        const table = document.getElementById("rabProjectTable");
+
+        if (readySurveys.length === 0) {
+            table.innerHTML = `
+                <tr>
+                    <td colspan="6">Belum ada survei yang siap dibuatkan RAB.</td>
+                </tr>
+            `;
+        } else {
+            table.innerHTML = readySurveys.map((survey, index) => {
+                const consultation = consultations.find(item =>
+                    item.id === survey.consultationId
+                );
+
+                return `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${survey.clientName}</td>
+                        <td>${consultation ? consultation.location : "-"}</td>
+                        <td>${survey.assignedWorkerName}</td>
+                        <td>${survey.status}</td>
+                        <td>
+                            <button class="btn btn-primary"
+                                onclick="bukaFormRAB('${survey.id}')">
+                                Buat RAB
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        // MENAMPILKAN RIWAYAT RAB
+        const historyTable = document.getElementById("rabHistoryTable");
+
+        if (rabs.length === 0) {
+            historyTable.innerHTML = `
+                <tr>
+                    <td colspan="4">Belum ada RAB.</td>
+                </tr>
+            `;
+        } else {
+            historyTable.innerHTML = rabs.map(rab => `
+                <tr>
+                    <td>${rab.id}</td>
+                    <td>${rab.clientName}</td>
+                    <td>${rupiah(rab.total)}</td>
+                    <td>${rab.status}</td>
+                </tr>
+            `).join("");
+        }
+    }
+
+    // MEMBUKA FORM RAB
+    function bukaFormRAB(surveyId) {
+        const data = getData();
+
+        const survey = data.surveys.find(item =>
+            item.id === surveyId
+        );
+
+        if (!survey) return;
+
+        const consultation = data.consultations.find(item =>
+            item.id === survey.consultationId
+        );
+
+        if (!consultation) return;
+
+        selectedSurveyId = surveyId;
+
+        document.getElementById("rabFormSection").style.display = "block";
+
+        document.getElementById("projectInfo").innerHTML = `
+            <p><strong>Client:</strong> ${consultation.clientName}</p>
+            <p><strong>Jenis Proyek:</strong> ${consultation.type}</p>
+            <p><strong>Lokasi:</strong> ${consultation.location}</p>
+            <p><strong>Luas Bangunan:</strong>
+                ${survey.result?.buildingArea ?? "Belum diketahui"} m²</p>
+            <p><strong>Luas Lahan:</strong>
+                ${survey.result?.landArea ?? "Belum diketahui"} m²</p>
+            <p><strong>Kondisi Lokasi:</strong>
+                ${survey.result?.condition || "-"}</p>
+            <p><strong>Catatan Survei:</strong>
+                ${survey.result?.note || "-"}</p>
+        `;
+
+        document.getElementById("rabItems").innerHTML = "";
+        document.getElementById("rabNote").value = "";
+        document.getElementById("rabMessage").textContent = "";
+
+        tambahItem();
+
+        document.getElementById("rabFormSection").scrollIntoView({
+            behavior: "smooth"
+        });
+    }
+
+    // MENAMBAHKAN BARIS PEKERJAAN
+    function tambahItem() {
+        const tbody = document.getElementById("rabItems");
+
+        const row = document.createElement("tr");
+
+        row.innerHTML = `
+            <td>
+                <input type="text" class="itemName"
+                    placeholder="Nama pekerjaan" required>
+            </td>
+            <td>
+                <input type="number" class="itemVolume"
+                    min="0.01" step="0.01" placeholder="0" required>
+            </td>
+            <td>
+                <input type="text" class="itemUnit"
+                    placeholder="m² / unit" required>
+            </td>
+            <td>
+                <input type="number" class="itemPrice"
+                    min="0" placeholder="0" required>
+            </td>
+            <td class="itemSubtotal">Rp0</td>
+            <td>
+                <button type="button" class="btn btn-secondary removeItem">
+                    Hapus
+                </button>
+            </td>
+        `;
+
+        tbody.appendChild(row);
+        hitungTotal();
+    }
+
+    // MENGHITUNG SUBTOTAL DAN TOTAL RAB
+    function hitungTotal() {
+        let total = 0;
+
+        document.querySelectorAll("#rabItems tr").forEach(row => {
+            const volume = Number(row.querySelector(".itemVolume").value) || 0;
+            const price = Number(row.querySelector(".itemPrice").value) || 0;
+
+            const subtotal = volume * price;
+
+            row.querySelector(".itemSubtotal").textContent =
+                rupiah(subtotal);
+
+            total += subtotal;
+        });
+
+        document.getElementById("rabTotal").textContent =
+            rupiah(total);
+
+        return total;
+    }
+
+    // MENGHITUNG ULANG SAAT INPUT BERUBAH
+    document.getElementById("rabItems").addEventListener("input", function() {
+        hitungTotal();
+    });
+
+    // MENGHAPUS ITEM PEKERJAAN
+    document.getElementById("rabItems").addEventListener("click", function(event) {
+        if (event.target.classList.contains("removeItem")) {
+            event.target.closest("tr").remove();
+            hitungTotal();
+        }
+    });
+
+    // MENYIMPAN RAB
+    document.getElementById("rabForm").addEventListener("submit", function(event) {
+        event.preventDefault();
+
+        const data = getData();
+
+        if (!selectedSurveyId) return;
+
+        const survey = data.surveys.find(item =>
+            item.id === selectedSurveyId
+        );
+
+        if (!survey) return;
+
+        const consultation = data.consultations.find(item =>
+            item.id === survey.consultationId
+        );
+
+        if (!consultation) return;
+
+        const rows = document.querySelectorAll("#rabItems tr");
+
+        if (rows.length === 0) {
+            alert("Tambahkan minimal satu pekerjaan.");
+            return;
+        }
+
+        const items = [];
+
+        for (const row of rows) {
+            const name = row.querySelector(".itemName").value.trim();
+            const volume = Number(row.querySelector(".itemVolume").value);
+            const unit = row.querySelector(".itemUnit").value.trim();
+            const price = Number(row.querySelector(".itemPrice").value);
+
+            if (!name || !unit || volume <= 0 || price < 0 ||
+                !Number.isFinite(volume) || !Number.isFinite(price)) {
+                alert("Periksa kembali rincian pekerjaan.");
+                return;
+            }
+
+            items.push({
+                name: name,
+                volume: volume,
+                unit: unit,
+                unitPrice: price,
+                subtotal: volume * price
+            });
+        }
+
+        const total = items.reduce((sum, item) =>
+            sum + item.subtotal, 0
+        );
+
+        if (total <= 0) {
+            alert("Total RAB harus lebih dari Rp0.");
+            return;
+        }
+
+        if (!data.rabs) {
+            data.rabs = [];
+        }
+
+        const rab = {
+            id: createId("RAB"),
+            consultationId: consultation.id,
+            surveyId: survey.id,
+            clientId: consultation.clientId,
+            clientName: consultation.clientName,
+            items: items,
+            total: total,
+            note: document.getElementById("rabNote").value,
+            status: "Menunggu Persetujuan Client",
+            createdAt: new Date().toISOString()
+        };
+
+        data.rabs.push(rab);
+
+        // MENGUBAH STATUS KONSULTASI
+        consultation.status = "RAB Menunggu Persetujuan Client";
+
+        saveData(data);
+
+        selectedSurveyId = null;
+        document.getElementById("rabFormSection").style.display = "none";
+
+        loadRABData();
+
+        alert("RAB berhasil disimpan dan siap diperiksa Client.");
+    });
+
+    // MENUTUP FORM RAB
+    function tutupFormRAB() {
+        document.getElementById("rabFormSection").style.display = "none";
+        selectedSurveyId = null;
+    }
+
+    // MEMUAT DATA SAAT HALAMAN DIBUKA
+    loadRABData();
+</script>
+
+</body>
+</html>

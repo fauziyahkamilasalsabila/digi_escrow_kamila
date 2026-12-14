@@ -1,0 +1,1783 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Admin - Digi Escrow</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<script src="app.js"></script>
+<script>
+    const currentUser = requireLogin("admin");
+</script>
+
+<div class="app-layout">
+
+    <!-- HEADER ADMIN -->
+    <header class="topbar">
+        <div class="topbar-brand">Digi Escrow | Admin</div>
+
+        <div class="topbar-user">
+            <span id="userName">Admin</span>
+            <button class="btn btn-secondary" onclick="logout()">Keluar</button>
+        </div>
+    </header>
+
+    <main class="page-container">
+
+        <!-- JUDUL HALAMAN -->
+        <section class="page-heading">
+            <h2>Dashboard Admin</h2>
+            <p>Kelola pengajuan konsultasi dan aktivitas proyek Digi Escrow.</p>
+        </section>
+
+         <div style="margin-bottom: 20px;">
+                <a href="survei.html" class="btn btn-primary">
+                    Kelola Survei
+                </a>
+
+                <a href="verifikasi.html" class="btn btn-secondary">
+                    Kelola RAB
+                </a>
+        </div>
+
+
+
+        <!-- RINGKASAN -->
+        <section class="card-grid">
+
+            <div class="stat-card">
+                <p>Total Pengajuan</p>
+                <h3 id="totalConsultations">0</h3>
+            </div>
+
+            <div class="stat-card">
+                <p>Menunggu Pemeriksaan</p>
+                <h3 id="waitingConsultations">0</h3>
+            </div>
+
+            <div class="stat-card">
+                <p>Total Proyek Berjalan</p>
+                <h3 id="activeProjects">0</h3>
+            </div>
+
+            <div class="stat-card">
+                <p>Total Dana Escrow</p>
+                <h3 id="totalEscrow">Rp0</h3>
+            </div>
+
+        </section>
+
+        <!-- DAFTAR KONSULTASI -->
+        <section class="card">
+
+            <div class="page-heading">
+                <h3>Pengajuan Konsultasi Client</h3>
+                <p>Daftar pengajuan yang masuk ke sistem.</p>
+            </div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>No.</th>
+                            <th>Client</th>
+                            <th>Jenis Proyek</th>
+                            <th>Lokasi</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="consultationTable">
+                        <tr>
+                            <td colspan="6">Belum ada pengajuan konsultasi.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+
+        <!-- PEMBENTUKAN TIM PROYEK -->
+        <section class="card">
+             <div class="page-heading">
+                <h3>Pembentukan Tim Proyek</h3>
+                <p>Pilih Mandor dan Tukang untuk proyek yang RAB-nya sudah disetujui Client.</p>
+            </div>
+
+            <div id="teamManagement">
+                Memuat daftar proyek...
+            </div>
+        </section>
+
+        <!-- PEMBAGIAN KOMISI -->
+        <section class="card">
+        <div class="page-heading">
+            <h3>Pembagian Komisi Anggota Tim</h3>
+        <p>
+            Atur alokasi upah dan pembagian komisi untuk setiap anggota tim.
+        </p>
+        </div>
+
+        <div id="commissionManagement">
+            Memuat pembagian komisi...
+        </div>
+        </section>
+
+        <!-- PENGELOLAAN MILESTONE PROYEK -->
+        <section class="card">
+        <div class="page-heading">
+            <h3>Pengelolaan Milestone Proyek</h3>
+            <p>
+                Atur tahapan pekerjaan dan persentase upah
+                yang akan dilepaskan setelah progres disetujui.
+            </p>
+        </div>
+
+        <div id="milestoneManagement">
+        Memuat data milestone...
+        </div>
+        </section>
+
+
+        <!-- PEMERIKSAAN LAPORAN PROGRES MANDOR -->
+        <section class="card">
+            <div class="page-heading">
+                <h3>Pemeriksaan Laporan Progres</h3>
+                <p>
+                    Periksa laporan pekerjaan yang dikirim oleh Mandor
+                    sebelum diteruskan kepada Client.
+                </p>
+            </div>
+
+            <div id="progressReviewManagement">
+                Memuat laporan progres...
+            </div>
+        </section>
+
+        <!-- PENCAIRAN DANA MILESTONE -->
+        <section class="card">
+            <div class="page-heading">
+            <h3>Pencairan Dana Milestone</h3>
+            <p>
+                Dana upah anggota tim dapat dicairkan setelah laporan progres
+                disetujui Admin dan Client.
+            </p>
+            </div>
+
+            <div id="milestoneDisbursementManagement">
+                Memuat data pencairan...
+            </div>
+            </section>
+
+            <!-- PERSETUJUAN PENARIKAN DANA -->
+            <section class="card">
+                <div class="page-heading">
+                <h3>Permintaan Penarikan Dana</h3>
+                <p>
+                    Periksa permintaan penarikan dana dari anggota tim
+                    sebelum menyetujui atau menolaknya.
+                </p>
+            </div>
+
+            <div id="withdrawalManagement">
+                    Memuat permintaan penarikan...
+            </div>
+            </section>
+
+
+        <!-- DETAIL KONSULTASI -->
+        <section class="card" id="consultationDetail" style="display: none;">
+
+            <h3>Detail Pengajuan Konsultasi</h3>
+
+            <div id="detailContent"></div>
+
+            <div class="form-group">
+                <label>Keputusan Admin</label>
+                <select id="consultationDecision">
+                    <option value="">Pilih keputusan</option>
+                    <option value="Menunggu Survei">Lanjut ke Survei</option>
+                    <option value="Perlu Revisi">Minta Revisi</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>Catatan Admin</label>
+                <textarea id="adminNote" rows="3"
+                    placeholder="Tambahkan catatan untuk Client..."></textarea>
+            </div>
+
+            <button class="btn btn-primary" onclick="simpanKeputusan()">
+                Simpan Keputusan
+            </button>
+
+            <button class="btn btn-secondary" onclick="tutupDetail()">
+                Tutup
+            </button>
+
+            <p id="decisionMessage"></p>
+
+        </section>
+
+    </main>
+</div>
+
+<script>
+    // MENAMPILKAN NAMA ADMIN
+    if (currentUser) {
+        document.getElementById("userName").textContent = currentUser.name;
+    }
+
+    let selectedConsultationId = null;
+
+    // MEMUAT DATA DASHBOARD
+    function loadAdminDashboard() {
+        const data = getData();
+
+        const consultations = data.consultations || [];
+        const projects = data.projects || [];
+
+        document.getElementById("totalConsultations").textContent =
+            consultations.length;
+
+        document.getElementById("waitingConsultations").textContent =
+            consultations.filter(item =>
+                item.status === "Menunggu Pemeriksaan Admin"
+            ).length;
+
+        document.getElementById("activeProjects").textContent =
+            projects.filter(item => item.status === "Berjalan").length;
+
+       // Menghitung dana proyek yang masih terkunci di escrow
+        const escrow = projects.reduce((total, project) => {
+            if (project.escrowStatus === "Terkunci") {
+            return total + Number(project.totalAmount || 0);
+    }
+
+    return total;
+    }, 0);
+
+        document.getElementById("totalEscrow").textContent =
+            formatRupiah(escrow);
+
+        renderConsultations(consultations);
+        loadTeamManagement();
+        loadCommissionManagement();
+        loadMilestoneManagement();
+        loadProgressReviewManagement();
+        loadMilestoneDisbursementManagement();
+        loadWithdrawalManagement();
+
+    }
+
+    // MENAMPILKAN DAFTAR KONSULTASI
+    function renderConsultations(consultations) {
+        const table = document.getElementById("consultationTable");
+
+        if (consultations.length === 0) {
+            table.innerHTML = `
+                <tr>
+                    <td colspan="6">Belum ada pengajuan konsultasi.</td>
+                </tr>
+            `;
+            return;
+        }
+
+        table.innerHTML = consultations.map((item, index) => `
+            <tr>
+                <td>${index + 1}</td>
+                <td>${item.clientName}</td>
+                <td>${item.type}</td>
+                <td>${item.location}</td>
+                <td>${item.status}</td>
+                <td>
+                    <button class="btn btn-primary"
+                        onclick="lihatDetail('${item.id}')">
+                        Detail
+                    </button>
+                </td>
+            </tr>
+        `).join("");
+    }
+
+    // MELIHAT DETAIL PENGAJUAN
+    function lihatDetail(id) {
+        const data = getData();
+
+        const item = data.consultations.find(
+            consultation => consultation.id === id
+        );
+
+        if (!item) return;
+
+        selectedConsultationId = id;
+
+        document.getElementById("consultationDetail").style.display = "block";
+
+        document.getElementById("detailContent").innerHTML = `
+            <p><strong>Nomor Pengajuan:</strong> ${item.id}</p>
+            <p><strong>Nama Client:</strong> ${item.clientName}</p>
+            <p><strong>Jenis Proyek:</strong> ${item.type}</p>
+            <p><strong>Lokasi:</strong> ${item.location}</p>
+            <p><strong>Luas Bangunan:</strong> ${item.buildingArea || "Belum diketahui"}</p>
+            <p><strong>Luas Lahan:</strong> ${item.landArea || "Belum diketahui"}</p>
+            <p><strong>Kebutuhan:</strong> ${item.needs}</p>
+            <p><strong>Deskripsi:</strong> ${item.description}</p>
+            <p><strong>Membutuhkan Survei:</strong> ${item.needSurvey || "Belum diisi"}</p>
+            <p><strong>Foto:</strong> ${item.photoName || "Tidak ada foto"}</p>
+            <p><strong>Status:</strong> ${item.status}</p>
+        `;
+
+        document.getElementById("consultationDecision").value = "";
+        document.getElementById("adminNote").value = "";
+        document.getElementById("decisionMessage").textContent = "";
+
+        document.getElementById("consultationDetail").scrollIntoView({
+            behavior: "smooth"
+        });
+    }
+
+    // MENYIMPAN KEPUTUSAN ADMIN
+    function simpanKeputusan() {
+        const decision = document.getElementById("consultationDecision").value;
+        const note = document.getElementById("adminNote").value;
+
+        if (!selectedConsultationId) return;
+
+        if (!decision) {
+            alert("Silakan pilih keputusan Admin.");
+            return;
+        }
+
+        const data = getData();
+
+        const item = data.consultations.find(
+            consultation => consultation.id === selectedConsultationId
+        );
+
+        if (!item) return;
+
+        item.status = decision;
+        item.adminNote = note;
+
+        saveData(data);
+
+        document.getElementById("decisionMessage").textContent =
+            "Keputusan berhasil disimpan.";
+
+        loadAdminDashboard();
+    }
+
+    // MENUTUP DETAIL
+    function tutupDetail() {
+        document.getElementById("consultationDetail").style.display = "none";
+        selectedConsultationId = null;
+    }
+
+
+// MEMUAT DAFTAR PROYEK UNTUK PEMBENTUKAN TIM
+function loadTeamManagement() {
+    const data = getData();
+
+    const rabs = data.rabs || [];
+    const teams = data.teams || [];
+    const users = data.users || [];
+
+    const container = document.getElementById("teamManagement");
+
+    const approvedRAB = rabs.filter(function(rab) {
+        return rab.status === "Disetujui Client";
+    });
+
+    if (approvedRAB.length === 0) {
+        container.innerHTML = `
+            <p>Belum ada RAB yang disetujui Client.</p>
+        `;
+        return;
+    }
+
+    container.innerHTML = approvedRAB.map(function(rab) {
+        const existingTeam = teams.find(function(team) {
+            return team.rabId === rab.id;
+        });
+
+        const mandors = users.filter(function(user) {
+            return user.role === "worker" && user.isMandor === true;
+        });
+
+        const workers = users.filter(function(user) {
+            return user.role === "worker" && user.isMandor !== true;
+        });
+
+        let teamForm = "";
+
+        if (existingTeam) {
+            teamForm = `
+                <p><strong>Status Tim:</strong> ${existingTeam.status}</p>
+                <p>Tim untuk RAB ini sudah dibentuk.</p>
+                <button class="btn btn-secondary"
+                    onclick="lihatAnggotaTim('${existingTeam.id}')">
+                    Lihat Anggota Tim
+                </button>
+            `;
+        } else {
+            teamForm = `
+                <div class="form-group">
+                    <label>Pilih Mandor</label>
+                    <select id="mandor-${rab.id}">
+                        <option value="">Pilih Mandor</option>
+                        ${mandors.map(function(user) {
+                            return `
+                                <option value="${user.id}">
+                                    ${user.name}
+                                </option>
+                            `;
+                        }).join("")}
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Pilih Tukang</label>
+
+                    <div class="team-worker-list">
+                        ${workers.map(function(user) {
+                            return `
+                                <label class="team-worker-option">
+                                    <input type="checkbox"
+                                        name="worker-${rab.id}"
+                                        value="${user.id}">
+                                    ${user.name}
+                                </label>
+                            `;
+                        }).join("")}
+                    </div>
+                </div>
+
+                <button class="btn btn-primary"
+                    onclick="buatTim('${rab.id}')">
+                    Bentuk Tim
+                </button>
+            `;
+        }
+
+        return `
+            <div class="team-card">
+                <h4>RAB ${rab.id}</h4>
+                <p><strong>Client:</strong> ${rab.clientName}</p>
+                <p><strong>Total Anggaran:</strong> ${formatRupiah(rab.total)}</p>
+                <p><strong>Status RAB:</strong> ${rab.status}</p>
+
+                ${teamForm}
+            </div>
+        `;
+    }).join("");
+}
+
+
+// MEMBENTUK TIM PROYEK
+function buatTim(rabId) {
+    const data = getData();
+
+    if (!data.teams) data.teams = [];
+    if (!data.teamMembers) data.teamMembers = [];
+
+    const rab = data.rabs.find(function(item) {
+        return item.id === rabId;
+    });
+
+    if (!rab || rab.status !== "Disetujui Client") {
+        alert("RAB belum disetujui Client.");
+        return;
+    }
+
+    const existingTeam = data.teams.find(function(team) {
+        return team.rabId === rabId;
+    });
+
+    if (existingTeam) {
+        alert("Tim untuk proyek ini sudah dibentuk.");
+        return;
+    }
+
+    const mandorId = document.getElementById(
+        "mandor-" + rabId
+    ).value;
+
+    const selectedWorkers = Array.from(
+        document.querySelectorAll(
+            'input[name="worker-' + rabId + '"]:checked'
+        )
+    ).map(function(input) {
+        return input.value;
+    });
+
+    if (!mandorId) {
+        alert("Silakan pilih Mandor terlebih dahulu.");
+        return;
+    }
+
+    if (selectedWorkers.length === 0) {
+        alert("Pilih minimal satu Tukang.");
+        return;
+    }
+
+    const mandor = data.users.find(function(user) {
+        return user.id === mandorId;
+    });
+
+    if (!mandor) return;
+
+    const teamId = createId("TIM");
+
+    // Menyimpan data tim
+    const newTeam = {
+        id: teamId,
+        rabId: rab.id,
+        consultationId: rab.consultationId,
+        clientId: rab.clientId,
+        clientName: rab.clientName,
+        status: "Menunggu Penerimaan Anggota",
+        createdAt: new Date().toISOString()
+    };
+
+    data.teams.push(newTeam);
+
+    // Menyimpan Mandor sebagai anggota tim
+    data.teamMembers.push({
+        id: createId("ANG"),
+        teamId: teamId,
+        userId: mandor.id,
+        userName: mandor.name,
+        memberRole: "Mandor",
+        status: "Menunggu Konfirmasi"
+    });
+
+    // Menyimpan semua Tukang yang dipilih
+    selectedWorkers.forEach(function(workerId) {
+        const worker = data.users.find(function(user) {
+            return user.id === workerId;
+        });
+
+        if (worker) {
+            data.teamMembers.push({
+                id: createId("ANG"),
+                teamId: teamId,
+                userId: worker.id,
+                userName: worker.name,
+                memberRole: "Tukang",
+                status: "Menunggu Konfirmasi"
+            });
+        }
+    });
+
+    // Memperbarui status konsultasi
+    const consultation = data.consultations.find(function(item) {
+        return item.id === rab.consultationId;
+    });
+
+    if (consultation) {
+        consultation.status = "Pembentukan Tim";
+    }
+
+    saveData(data);
+
+    alert("Tim berhasil dibentuk. Anggota menunggu konfirmasi.");
+
+    loadTeamManagement();
+}
+
+
+// MELIHAT ANGGOTA TIM
+function lihatAnggotaTim(teamId) {
+    const data = getData();
+
+    const team = data.teams.find(function(item) {
+        return item.id === teamId;
+    });
+
+    const members = (data.teamMembers || []).filter(function(member) {
+        return member.teamId === teamId;
+    });
+
+    if (!team) return;
+
+    let detail = "Anggota Tim:\n\n";
+
+    members.forEach(function(member, index) {
+        detail += (index + 1) + ". " +
+            member.userName + " (" +
+            member.memberRole + ")\n";
+
+        detail += "Status: " + member.status + "\n\n";
+    });
+
+    alert(detail);
+}
+
+// MEMUAT DAFTAR TIM UNTUK PEMBAGIAN KOMISI
+function loadCommissionManagement() {
+    const data = getData();
+    const teams = data.teams || [];
+    const members = data.teamMembers || [];
+    const commissions = data.commissions || [];
+    const rabs = data.rabs || [];
+
+    const container = document.getElementById("commissionManagement");
+
+    const completeTeams = teams.filter(function(team) {
+        const teamMembers = members.filter(function(member) {
+            return member.teamId === team.id;
+        });
+
+        return team.status === "Tim Lengkap" &&
+            teamMembers.length > 0 &&
+            teamMembers.every(function(member) {
+                return member.status === "Diterima";
+            });
+    });
+
+    if (completeTeams.length === 0) {
+        container.innerHTML = "<p>Belum ada tim yang lengkap.</p>";
+        return;
+    }
+
+    container.innerHTML = completeTeams.map(function(team) {
+        const teamMembers = members.filter(function(member) {
+            return member.teamId === team.id;
+        });
+
+        const rab = rabs.find(function(item) {
+            return item.id === team.rabId;
+        });
+
+        const savedCommissions = commissions.filter(function(item) {
+            return item.teamId === team.id;
+        });
+
+        let content = "";
+
+        if (savedCommissions.length > 0) {
+            content = `
+                <p><strong>Alokasi Upah:</strong>
+                    ${formatRupiah(team.laborBudget)}
+                </p>
+
+                <p><strong>Status:</strong> Pembagian Tersimpan</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama Anggota</th>
+                                <th>Jabatan</th>
+                                <th>Persentase</th>
+                                <th>Nominal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${savedCommissions.map(function(item) {
+                                return `
+                                    <tr>
+                                        <td>${item.userName}</td>
+                                        <td>${item.memberRole}</td>
+                                        <td>${item.percentage}%</td>
+                                        <td>${formatRupiah(item.amount)}</td>
+                                    </tr>
+                                `;
+                            }).join("")}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        } else {
+            content = `
+                <div class="form-group">
+                    <label>Total Alokasi Upah Tenaga Kerja</label>
+                    <input
+                        type="number"
+                        id="budget-${team.id}"
+                        min="1"
+                        placeholder="Contoh: 8000000"
+                        oninput="perbaruiSemuaKomisi('${team.id}')">
+                </div>
+
+                <p>Isi persentase atau nominal setiap anggota.
+                   Kolom lainnya akan dihitung otomatis.</p>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nama Anggota</th>
+                                <th>Jabatan</th>
+                                <th>Persentase (%)</th>
+                                <th>Nominal (Rp)</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${teamMembers.map(function(member) {
+                                return `
+                                    <tr>
+                                        <td>${member.userName}</td>
+                                        <td>${member.memberRole}</td>
+                                        <td>
+                                            <input
+                                                type="number"
+                                                id="persen-${team.id}-${member.id}"
+                                                min="0"
+                                                max="100"
+                                                step="0.01"
+                                                placeholder="0"
+                                                oninput="sinkronKomisi('${team.id}', '${member.id}', 'persen')">
+                                        </td>
+                                        <td>
+                                            <input
+                                                type="number"
+                                                id="nominal-${team.id}-${member.id}"
+                                                min="0"
+                                                step="1"
+                                                placeholder="0"
+                                                oninput="sinkronKomisi('${team.id}', '${member.id}', 'nominal')">
+                                        </td>
+                                    </tr>
+                                `;
+                            }).join("")}
+                        </tbody>
+                    </table>
+                </div>
+
+                <button class="btn btn-primary"
+                    onclick="simpanPembagianKomisi('${team.id}')">
+                    Simpan Pembagian Komisi
+                </button>
+            `;
+        }
+
+        return `
+            <div class="team-card">
+                <h4>Tim ${team.id}</h4>
+                <p><strong>Client:</strong> ${team.clientName}</p>
+                <p><strong>Total RAB:</strong>
+                    ${formatRupiah(rab ? rab.total : 0)}
+                </p>
+                <p><strong>Status Tim:</strong> ${team.status}</p>
+                ${content}
+            </div>
+        `;
+    }).join("");
+}
+
+
+// MENGHITUNG NOMINAL DAN PERSENTASE
+function sinkronKomisi(teamId, memberId, field) {
+    const budget = Number(
+        document.getElementById("budget-" + teamId).value
+    );
+
+    if (budget <= 0) return;
+
+    const persenInput = document.getElementById(
+        "persen-" + teamId + "-" + memberId
+    );
+
+    const nominalInput = document.getElementById(
+        "nominal-" + teamId + "-" + memberId
+    );
+
+    if (field === "persen") {
+        const persen = Number(persenInput.value);
+
+        nominalInput.value = persenInput.value === ""
+            ? ""
+            : Math.round(budget * persen / 100);
+    } else {
+        const nominal = Number(nominalInput.value);
+
+        persenInput.value = nominalInput.value === ""
+            ? ""
+            : (nominal / budget * 100).toFixed(2);
+    }
+}
+
+
+// MENYESUAIKAN KOMISI KETIKA ALOKASI UPah BERUBAH
+function perbaruiSemuaKomisi(teamId) {
+    const data = getData();
+
+    const members = (data.teamMembers || []).filter(function(member) {
+        return member.teamId === teamId;
+    });
+
+    members.forEach(function(member) {
+        const persenInput = document.getElementById(
+            "persen-" + teamId + "-" + member.id
+        );
+
+        const nominalInput = document.getElementById(
+            "nominal-" + teamId + "-" + member.id
+        );
+
+        if (persenInput && persenInput.value !== "") {
+            sinkronKomisi(teamId, member.id, "persen");
+        } else if (nominalInput && nominalInput.value !== "") {
+            sinkronKomisi(teamId, member.id, "nominal");
+        }
+    });
+}
+
+// MENYIMPAN PEMBAGIAN KOMISI
+function simpanPembagianKomisi(teamId) {
+    const data = getData();
+
+    if (!data.commissions) {
+        data.commissions = [];
+    }
+
+    const team = data.teams.find(function(item) {
+        return item.id === teamId;
+    });
+
+    if (!team || team.status !== "Tim Lengkap") {
+        alert("Tim belum lengkap.");
+        return;
+    }
+
+    const members = data.teamMembers.filter(function(member) {
+        return member.teamId === teamId;
+    });
+
+    const budget = Number(
+        document.getElementById("budget-" + teamId).value
+    );
+
+    if (!Number.isFinite(budget) || budget <= 0) {
+        alert("Masukkan total alokasi upah yang valid.");
+        return;
+    }
+
+    let totalPersen = 0;
+    let totalNominal = 0;
+    const newCommissions = [];
+
+    for (const member of members) {
+        const persenInput = document.getElementById(
+            "persen-" + teamId + "-" + member.id
+        );
+
+        const nominalInput = document.getElementById(
+            "nominal-" + teamId + "-" + member.id
+        );
+
+        const percentage = Number(persenInput.value);
+        const amount = Number(nominalInput.value);
+
+        if (
+            persenInput.value === "" ||
+            nominalInput.value === "" ||
+            !Number.isFinite(percentage) ||
+            !Number.isFinite(amount) ||
+            percentage < 0 ||
+            amount < 0
+        ) {
+            alert("Lengkapi komisi semua anggota tim.");
+            return;
+        }
+
+        totalPersen += percentage;
+        totalNominal += amount;
+
+        newCommissions.push({
+            id: createId("KOM"),
+            teamId: teamId,
+            rabId: team.rabId,
+            userId: member.userId,
+            userName: member.userName,
+            memberRole: member.memberRole,
+            percentage: Number(percentage.toFixed(2)),
+            amount: Math.round(amount),
+            status: "Terkunci",
+            createdAt: new Date().toISOString()
+        });
+    }
+
+    if (Math.abs(totalPersen - 100) > 0.01) {
+        alert("Total persentase harus tepat 100%.");
+        return;
+    }
+
+    if (Math.abs(totalNominal - budget) > 1) {
+        alert("Total nominal harus sama dengan alokasi upah.");
+        return;
+    }
+
+    team.laborBudget = budget;
+    team.commissionStatus = "Disimpan";
+
+    data.commissions.push(...newCommissions);
+
+    saveData(data);
+
+    alert("Pembagian komisi berhasil disimpan.");
+
+    loadCommissionManagement();
+}
+
+
+// MEMUAT DAFTAR PROYEK UNTUK PENGATURAN MILESTONE
+function loadMilestoneManagement() {
+    const data = getData();
+
+    const projects = data.projects || [];
+    const milestones = data.milestones || [];
+    const teams = data.teams || [];
+    const teamMembers = data.teamMembers || [];
+    const commissions = data.commissions || [];
+
+    const container = document.getElementById("milestoneManagement");
+
+    const lockedProjects = projects.filter(project =>
+        project.escrowStatus === "Terkunci"
+    );
+
+    if (lockedProjects.length === 0) {
+        container.innerHTML = `
+            <p>Belum ada proyek dengan dana escrow terkunci.</p>
+        `;
+        return;
+    }
+
+    container.innerHTML = lockedProjects.map(project => {
+        const team = teams.find(item =>
+            item.id === project.teamId ||
+            (!project.teamId && item.rabId === project.rabId)
+        );
+
+        const projectMilestones = milestones.filter(item =>
+            item.projectId === project.id
+        );
+
+        if (!team) {
+            return `
+                <div class="card">
+                    <h3>${project.projectName || project.id}</h3>
+                    <p>Belum siap mengatur milestone: tim proyek belum ditemukan.</p>
+                </div>
+            `;
+        }
+
+        const members = teamMembers.filter(member =>
+            member.teamId === team.id
+        );
+
+        const teamCommissions = commissions.filter(commission =>
+            commission.teamId === team.id
+        );
+
+        const totalCommission = teamCommissions.reduce(
+            (total, commission) => total + Number(commission.amount || 0),
+            0
+        );
+
+        const laborBudget = Number(project.laborBudget || 0);
+        const teamBudget = Number(team.laborBudget || 0);
+
+        const allAccepted = members.length > 0 &&
+            members.every(member => member.status === "Diterima");
+
+        const ready =
+            team.status === "Tim Lengkap" &&
+            team.commissionStatus === "Disimpan" &&
+            allAccepted &&
+            laborBudget > 0 &&
+            Math.abs(totalCommission - laborBudget) <= 1 &&
+            Math.abs(teamBudget - laborBudget) <= 1;
+
+        if (!ready) {
+            let reason = "Data proyek belum memenuhi syarat.";
+
+            if (team.status !== "Tim Lengkap") {
+                reason = "Tim belum lengkap atau masih menunggu konfirmasi anggota.";
+            } else if (!allAccepted) {
+                reason = "Masih ada anggota yang belum menerima penugasan.";
+            } else if (team.commissionStatus !== "Disimpan") {
+                reason = "Pembagian komisi belum disimpan.";
+            } else if (
+                Math.abs(totalCommission - laborBudget) > 1 ||
+                Math.abs(teamBudget - laborBudget) > 1
+            ) {
+                reason = "Total komisi belum sesuai dengan alokasi upah proyek.";
+            }
+
+            return `
+                <div class="card">
+                    <h3>${project.projectName || project.id}</h3>
+                    <p>Alokasi upah: ${formatRupiah(laborBudget)}</p>
+                    <p>Belum siap mengatur milestone: ${reason}</p>
+                </div>
+            `;
+        }
+
+        if (projectMilestones.length > 0) {
+            return `
+                <div class="card">
+                    <h3>${project.projectName || project.id}</h3>
+                    <p>Alokasi upah: ${formatRupiah(laborBudget)}</p>
+                    <p>Milestone sudah diatur.</p>
+                    ${projectMilestones.map(item => `
+                        <p>
+                            ${item.name} -
+                            ${item.percentage}% -
+                            ${formatRupiah(item.laborAmount)}
+                        </p>
+                    `).join("")}
+                </div>
+            `;
+        }
+
+        return `
+            <div class="card">
+                <h3>${project.projectName || project.id}</h3>
+                <p>Total proyek: ${formatRupiah(project.totalAmount)}</p>
+                <p>Alokasi upah: ${formatRupiah(laborBudget)}</p>
+
+                <p>
+                    Milestone akan membagi alokasi upah di atas,
+                    bukan membuat anggaran baru.
+                </p>
+
+                <div class="milestone-form">
+                    ${[1, 2, 3, 4].map((number, index) => `
+                        <div>
+                            <label>Nama Milestone ${number}</label>
+                            <input
+                                type="text"
+                                id="milestone-name-${project.id}-${number}"
+                                value="Tahap ${number}"
+                            >
+
+                            <label>Persentase (%)</label>
+                            <input
+                                type="number"
+                                id="milestone-percent-${project.id}-${number}"
+                                value="25"
+                                min="1"
+                                max="100"
+                            >
+                        </div>
+                    `).join("")}
+
+                    <button onclick="simpanMilestone('${project.id}')">
+                        Simpan Milestone
+                    </button>
+                </div>
+            </div>
+        `;
+    }).join("");
+}
+
+
+// MENYIMPAN MILESTONE PROYEK
+function simpanMilestone(projectId) {
+    const data = getData();
+
+    const project = data.projects.find(item =>
+        item.id === projectId
+    );
+
+    if (!project || project.escrowStatus !== "Terkunci") {
+        alert("Dana proyek belum terkunci di escrow.");
+        return;
+    }
+
+    const team = (data.teams || []).find(item =>
+        item.id === project.teamId ||
+        (!project.teamId && item.rabId === project.rabId)
+    );
+
+    if (!team) {
+        alert("Tim proyek belum ditemukan.");
+        return;
+    }
+
+    const members = (data.teamMembers || []).filter(member =>
+        member.teamId === team.id
+    );
+
+    const commissions = (data.commissions || []).filter(item =>
+        item.teamId === team.id
+    );
+
+    const totalCommission = commissions.reduce(
+        (total, item) => total + Number(item.amount || 0),
+        0
+    );
+
+    const laborBudget = Number(project.laborBudget || 0);
+
+    const allAccepted = members.length > 0 &&
+        members.every(member => member.status === "Diterima");
+
+    if (
+        team.status !== "Tim Lengkap" ||
+        team.commissionStatus !== "Disimpan" ||
+        !allAccepted ||
+        laborBudget <= 0 ||
+        Math.abs(totalCommission - laborBudget) > 1 ||
+        Math.abs(Number(team.laborBudget || 0) - laborBudget) > 1
+    ) {
+        alert("Tim dan pembagian komisi belum memenuhi syarat.");
+        return;
+    }
+
+    const existingMilestones = (data.milestones || []).filter(item =>
+        item.projectId === projectId
+    );
+
+    if (existingMilestones.length > 0) {
+        alert("Milestone untuk proyek ini sudah dibuat.");
+        return;
+    }
+
+    const milestoneData = [];
+    let totalPercentage = 0;
+    let allocatedSoFar = 0;
+
+    for (let i = 1; i <= 4; i++) {
+        const name = document.getElementById(
+            `milestone-name-${projectId}-${i}`
+        ).value.trim();
+
+        const percentage = Number(document.getElementById(
+            `milestone-percent-${projectId}-${i}`
+        ).value);
+
+        if (!name || !Number.isFinite(percentage) ||
+            percentage <= 0 || percentage > 100) {
+            alert("Nama dan persentase milestone harus diisi dengan benar.");
+            return;
+        }
+
+        totalPercentage += percentage;
+
+        const amount = i === 4
+            ? laborBudget - allocatedSoFar
+            : Math.round(laborBudget * percentage / 100);
+
+        allocatedSoFar += amount;
+
+        milestoneData.push({
+            id: createId("MLS"),
+            projectId: project.id,
+            teamId: team.id,
+            rabId: project.rabId,
+            name: name,
+            percentage: percentage,
+            laborAmount: amount,
+            status: "Belum Dimulai",
+            createdAt: new Date().toISOString()
+        });
+    }
+
+    if (totalPercentage !== 100) {
+        alert("Total persentase milestone harus tepat 100%.");
+        return;
+    }
+
+    if (allocatedSoFar !== laborBudget) {
+        alert("Total nominal milestone belum sesuai dengan alokasi upah.");
+        return;
+    }
+
+    data.milestones = data.milestones || [];
+    data.milestones.push(...milestoneData);
+
+    project.milestoneStatus = "Sudah Diatur";
+
+    saveData(data);
+
+    alert("Milestone berhasil disimpan!");
+    loadMilestoneManagement();
+}
+
+
+// MEMUAT LAPORAN PROGRES UNTUK DIPERIKSA ADMIN
+function loadProgressReviewManagement() {
+    const data = getData();
+
+    const reports = data.progressReports || [];
+    const users = data.users || [];
+    const projects = data.projects || [];
+    const milestones = data.milestones || [];
+
+    const container = document.getElementById(
+        "progressReviewManagement"
+    );
+
+    if (reports.length === 0) {
+        container.innerHTML = "<p>Belum ada laporan progres dari Mandor.</p>";
+        return;
+    }
+
+    const reportHTML = reports
+        .filter(report => {
+            const mandor = users.find(user =>
+                user.id === report.workerId
+            );
+
+            return mandor && mandor.isMandor === true;
+        })
+        .sort((a, b) =>
+            new Date(b.submittedAt) - new Date(a.submittedAt)
+        )
+        .map(report => {
+            const mandor = users.find(user =>
+                user.id === report.workerId
+            );
+
+            const project = projects.find(item =>
+                item.id === report.projectId
+            );
+
+            const milestone = milestones.find(item =>
+                item.id === report.milestoneId
+            );
+
+            const isPending =
+                report.status === "Menunggu Persetujuan Admin";
+
+            return `
+                <div class="team-card">
+                    <h4>Laporan ${report.id}</h4>
+
+                    <p><strong>Mandor:</strong>
+                        ${mandor.name}
+                    </p>
+
+                    <p><strong>Proyek:</strong>
+                        ${project ? project.id : report.projectId}
+                    </p>
+
+                    <p><strong>Milestone:</strong>
+                        ${milestone ? milestone.name : "-"}
+                    </p>
+
+                    <p><strong>Persentase Progres:</strong>
+                        ${report.percentage}%
+                    </p>
+
+                    <p><strong>Catatan Pekerjaan:</strong></p>
+                    <p>${report.note}</p>
+
+                    <p><strong>Foto Progres:</strong></p>
+                    ${
+                    report.photoData
+                    ? `<img src="${report.photoData}"
+                    alt="Foto progres pekerjaan"
+                    style="width:50%; max-width:150px; height:auto; border-radius:10px; margin-top:10px;">`
+                     : "<p>Foto belum tersedia.</p>"
+                    }
+
+                    <p><strong>Tanggal Laporan:</strong>
+                        ${new Date(report.submittedAt).toLocaleString("id-ID")}
+                    </p>
+
+                    <p><strong>Status:</strong>
+                        ${report.status}
+                    </p>
+
+                    ${report.adminReview && report.adminReview.note
+                        ? `<p><strong>Catatan Admin:</strong>
+                            ${report.adminReview.note}</p>`
+                        : ""
+                    }
+
+                    ${isPending ? `
+                        <button
+                            class="btn btn-primary"
+                            onclick="setujuiLaporanProgres('${report.id}')">
+                            Setujui Laporan
+                        </button>
+
+                        <button
+                            class="btn btn-secondary"
+                            onclick="tolakLaporanProgres('${report.id}')">
+                            Tolak Laporan
+                        </button>
+                    ` : ""}
+                </div>
+            `;
+        }).join("");
+
+    container.innerHTML = reportHTML ||
+        "<p>Belum ada laporan progres dari Mandor.</p>";
+}
+
+
+// MENYETUJUI LAPORAN PROGRES
+function setujuiLaporanProgres(reportId) {
+    const data = getData();
+
+    const report = (data.progressReports || []).find(item =>
+        item.id === reportId
+    );
+
+    if (!report ||
+        report.status !== "Menunggu Persetujuan Admin") {
+        alert("Laporan tidak ditemukan atau sudah diperiksa.");
+        return;
+    }
+
+    const yakin = confirm(
+        "Apakah kamu yakin menyetujui laporan progres ini?"
+    );
+
+    if (!yakin) return;
+
+    report.status = "Menunggu Persetujuan Client";
+
+    report.adminReview = {
+        adminId: currentUser.id,
+        decision: "Disetujui",
+        note: "",
+        reviewedAt: new Date().toISOString()
+    };
+
+    saveData(data);
+
+    alert(
+        "Laporan disetujui Admin dan diteruskan untuk pemeriksaan Client."
+    );
+
+    loadProgressReviewManagement();
+}
+
+
+// MENOLAK LAPORAN PROGRES
+function tolakLaporanProgres(reportId) {
+    const data = getData();
+
+    const report = (data.progressReports || []).find(item =>
+        item.id === reportId
+    );
+
+    if (!report ||
+        report.status !== "Menunggu Persetujuan Admin") {
+        alert("Laporan tidak ditemukan atau sudah diperiksa.");
+        return;
+    }
+
+    const alasan = prompt(
+        "Masukkan alasan penolakan laporan:"
+    );
+
+    if (alasan === null) return;
+
+    if (!alasan.trim()) {
+        alert("Alasan penolakan harus diisi.");
+        return;
+    }
+
+    report.status = "Ditolak";
+
+    report.adminReview = {
+        adminId: currentUser.id,
+        decision: "Ditolak",
+        note: alasan.trim(),
+        reviewedAt: new Date().toISOString()
+    };
+
+    saveData(data);
+
+    alert("Laporan ditolak. Mandor dapat memperbaiki dan mengirim ulang.");
+
+    loadProgressReviewManagement();
+}
+
+
+// MEMUAT DAFTAR PENCAIRAN DANA MILESTONE
+function loadMilestoneDisbursementManagement() {
+    const data = getData();
+
+    const milestones = data.milestones || [];
+    const reports = data.progressReports || [];
+    const projects = data.projects || [];
+    const commissions = data.commissions || [];
+    const disbursements = data.milestoneDisbursements || [];
+
+    const container = document.getElementById(
+        "milestoneDisbursementManagement"
+    );
+
+    if (!container) return;
+
+    if (milestones.length === 0) {
+        container.innerHTML = "<p>Belum ada milestone yang dibuat.</p>";
+        return;
+    }
+
+    container.innerHTML = milestones.map(milestone => {
+        const project = projects.find(item =>
+            item.id === milestone.projectId
+        );
+
+        const report = reports
+            .filter(item =>
+                item.milestoneId === milestone.id
+            )
+            .sort((a, b) =>
+                new Date(b.submittedAt) - new Date(a.submittedAt)
+            )[0];
+
+        const alreadyDisbursed = disbursements.some(item =>
+            item.milestoneId === milestone.id
+        );
+
+        const approved =
+            report &&
+            report.status === "Disetujui Client" &&
+            report.adminReview?.decision === "Disetujui" &&
+            report.clientReview?.decision === "Disetujui";
+
+        let statusText = "Menunggu laporan progres";
+
+        if (alreadyDisbursed) {
+            statusText = "Dana sudah dicairkan";
+        } else if (approved) {
+            statusText = "Siap dicairkan";
+        } else if (report) {
+            statusText = report.status;
+        }
+
+        return `
+            <div class="team-card">
+                <h4>${project ? project.projectName : milestone.projectId}</h4>
+
+                <p><strong>Milestone:</strong> ${milestone.name}</p>
+                <p><strong>Persentase:</strong> ${milestone.percentage}%</p>
+                <p><strong>Nominal upah:</strong>
+                    ${formatRupiah(milestone.laborAmount)}
+                </p>
+
+                <p><strong>Status:</strong> ${statusText}</p>
+
+                ${
+                    alreadyDisbursed
+                    ? "<p>Pencairan untuk milestone ini sudah tercatat.</p>"
+                    : approved
+                        ? `
+                            <button class="btn btn-primary"
+                                onclick="cairkanDanaMilestone('${milestone.id}')">
+                                Cairkan Dana
+                            </button>
+                        `
+                        : "<p>Dana belum dapat dicairkan karena persetujuan belum lengkap.</p>"
+                }
+            </div>
+        `;
+    }).join("");
+}
+
+
+// MENCAIRKAN DANA MILESTONE KE ANGGOTA TIM
+function cairkanDanaMilestone(milestoneId) {
+    const data = getData();
+
+    data.milestoneDisbursements =
+        data.milestoneDisbursements || [];
+
+    const milestone = (data.milestones || []).find(item =>
+        item.id === milestoneId
+    );
+
+    if (!milestone) {
+        alert("Data milestone tidak ditemukan.");
+        return;
+    }
+
+    const alreadyDisbursed = data.milestoneDisbursements.some(item =>
+        item.milestoneId === milestoneId
+    );
+
+    if (alreadyDisbursed) {
+        alert("Dana milestone ini sudah pernah dicairkan.");
+        return;
+    }
+
+    const report = (data.progressReports || [])
+        .filter(item =>
+            item.milestoneId === milestoneId
+        )
+        .sort((a, b) =>
+            new Date(b.submittedAt) - new Date(a.submittedAt)
+        )[0];
+
+    if (
+        !report ||
+        report.status !== "Disetujui Client" ||
+        report.adminReview?.decision !== "Disetujui" ||
+        report.clientReview?.decision !== "Disetujui"
+    ) {
+        alert("Laporan harus disetujui Admin dan Client terlebih dahulu.");
+        return;
+    }
+
+    const project = (data.projects || []).find(item =>
+        item.id === milestone.projectId
+    );
+
+    if (!project || project.escrowStatus !== "Terkunci") {
+        alert("Dana proyek tidak ditemukan dalam status escrow terkunci.");
+        return;
+    }
+
+    const team = (data.teams || []).find(item =>
+        item.id === milestone.teamId
+    );
+
+    if (!team) {
+        alert("Tim proyek tidak ditemukan.");
+        return;
+    }
+
+    const teamCommissions = (data.commissions || []).filter(item =>
+        item.teamId === team.id
+    );
+
+    if (teamCommissions.length === 0) {
+        alert("Pembagian komisi anggota tim belum ditemukan.");
+        return;
+    }
+
+    const totalCommission = teamCommissions.reduce(
+        (total, item) => total + Number(item.amount || 0),
+        0
+    );
+
+    if (
+        Math.abs(totalCommission - Number(project.laborBudget || 0)) > 1
+    ) {
+        alert("Total pembagian komisi tidak sesuai dengan alokasi upah.");
+        return;
+    }
+
+    const totalMilestone = Number(milestone.laborAmount || 0);
+
+    if (totalMilestone <= 0) {
+        alert("Nominal milestone tidak valid.");
+        return;
+    }
+
+    const yakin = confirm(
+        "Cairkan dana milestone " + milestone.name +
+        " sebesar " + formatRupiah(totalMilestone) +
+        " kepada seluruh anggota tim?"
+    );
+
+    if (!yakin) return;
+
+    // Membagi nominal milestone sesuai persentase komisi anggota
+    const disbursedTo = [];
+    let allocated = 0;
+
+    teamCommissions.forEach((commission, index) => {
+        let amount;
+
+        if (index === teamCommissions.length - 1) {
+            amount = totalMilestone - allocated;
+        } else {
+            amount = Math.round(
+                totalMilestone *
+                Number(commission.percentage || 0) / 100
+            );
+        }
+
+        allocated += amount;
+
+        disbursedTo.push({
+            userId: commission.userId,
+            userName: commission.userName,
+            memberRole: commission.memberRole,
+            amount: amount
+        });
+    });
+
+    // Mencatat pencairan agar tidak bisa dicairkan dua kali
+    data.milestoneDisbursements.push({
+        id: createId("DIS"),
+        projectId: milestone.projectId,
+        milestoneId: milestone.id,
+        teamId: team.id,
+        reportId: report.id,
+        totalAmount: totalMilestone,
+        disbursedTo: disbursedTo,
+        disbursedAt: new Date().toISOString(),
+        adminId: currentUser.id
+    });
+
+    milestone.status = "Dana Dicairkan";
+    milestone.disbursedAt = new Date().toISOString();
+
+    saveData(data);
+
+    alert("Dana milestone berhasil dicairkan ke anggota tim.");
+
+    loadMilestoneDisbursementManagement();
+}
+
+// MEMUAT PERMINTAAN PENARIKAN DANA
+function loadWithdrawalManagement() {
+    const data = getData();
+
+    const withdrawals = data.withdrawals || [];
+
+    const container = document.getElementById(
+        "withdrawalManagement"
+    );
+
+    if (!container) return;
+
+    if (withdrawals.length === 0) {
+        container.innerHTML =
+            "<p>Belum ada permintaan penarikan dana.</p>";
+        return;
+    }
+
+    container.innerHTML = withdrawals
+        .slice()
+        .reverse()
+        .map(item => {
+            let action = "";
+
+            if (item.status === "Menunggu Persetujuan") {
+                action = `
+                    <button class="btn btn-primary"
+                        onclick="setujuiPenarikan('${item.id}')">
+                        Setujui Penarikan
+                    </button>
+
+                    <button class="btn btn-secondary"
+                        onclick="tolakPenarikan('${item.id}')">
+                        Tolak Penarikan
+                    </button>
+                `;
+            }
+
+            return `
+                <div class="team-card">
+                    <h4>${item.userName}</h4>
+
+                    <p><strong>Nominal:</strong>
+                        ${formatRupiah(item.amount)}</p>
+
+                    <p><strong>Bank:</strong>
+                        ${item.bankName}</p>
+
+                    <p><strong>Nama Rekening:</strong>
+                        ${item.accountName}</p>
+
+                    <p><strong>Nomor Rekening:</strong>
+                        ${item.accountNumber}</p>
+
+                    <p><strong>Tanggal Pengajuan:</strong>
+                        ${new Date(item.requestedAt).toLocaleString("id-ID")}</p>
+
+                    <p><strong>Status:</strong>
+                        ${item.status}</p>
+
+                    ${item.adminNote
+                        ? `<p><strong>Catatan:</strong> ${item.adminNote}</p>`
+                        : ""}
+
+                    ${action}
+                </div>
+            `;
+        }).join("");
+}
+
+
+// MENYETUJUI PENARIKAN
+function setujuiPenarikan(withdrawalId) {
+    const data = getData();
+
+    const withdrawal = (data.withdrawals || []).find(item =>
+        item.id === withdrawalId
+    );
+
+    if (!withdrawal ||
+        withdrawal.status !== "Menunggu Persetujuan") {
+        alert("Permintaan tidak ditemukan atau sudah diproses.");
+        return;
+    }
+
+    const yakin = confirm(
+        "Setujui penarikan sebesar " +
+        formatRupiah(withdrawal.amount) + "?"
+    );
+
+    if (!yakin) return;
+
+    withdrawal.status = "Disetujui";
+    withdrawal.processedAt = new Date().toISOString();
+    withdrawal.adminId = currentUser.id;
+    withdrawal.adminNote =
+        "Penarikan disetujui. Transfer bank masih berupa simulasi.";
+
+    saveData(data);
+
+    alert(
+        "Penarikan berhasil disetujui dalam simulasi sistem."
+    );
+
+    loadWithdrawalManagement();
+}
+
+
+// MENOLAK PENARIKAN
+function tolakPenarikan(withdrawalId) {
+    const data = getData();
+
+    const withdrawal = (data.withdrawals || []).find(item =>
+        item.id === withdrawalId
+    );
+
+    if (!withdrawal ||
+        withdrawal.status !== "Menunggu Persetujuan") {
+        alert("Permintaan tidak ditemukan atau sudah diproses.");
+        return;
+    }
+
+    const alasan = prompt(
+        "Masukkan alasan penolakan penarikan:"
+    );
+
+    if (alasan === null) return;
+
+    if (!alasan.trim()) {
+        alert("Alasan penolakan harus diisi.");
+        return;
+    }
+
+    withdrawal.status = "Ditolak";
+    withdrawal.processedAt = new Date().toISOString();
+    withdrawal.adminId = currentUser.id;
+    withdrawal.adminNote = alasan.trim();
+
+    saveData(data);
+
+    alert("Permintaan penarikan berhasil ditolak.");
+
+    loadWithdrawalManagement();
+}
+
+    // MEMUAT DASHBOARD SAAT HALAMAN DIBUKA
+    loadAdminDashboard();
+</script>
+
+</body>
+</html>
